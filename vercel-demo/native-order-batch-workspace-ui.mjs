@@ -1,0 +1,180 @@
+// Native-only supplier-order workspace; no demo API or automatic LINE send.
+// Caller supplies a live authenticated page and confirmed server capability.
+const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const GROUP=/^POB-[A-F0-9]{32}$/;
+const id=x=>typeof x==='string'&&UUID.test(x);
+const txt=(x,max)=>typeof x==='string'&&x.length<=max&&!!x.trim()&&!/[\x00-\x1f\x7f]/.test(x);
+const qty=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0.001&&x<=1000000&&Math.abs(x*1000-Math.round(x*1000))<1e-7;
+const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
+const label=(s,n)=>{const l=el('label',s);l.append(n);return l;};
+const button=(s,fn)=>{const b=el('button',s);b.type='button';b.addEventListener('click',fn);return b;};
+const select=(items,placeholder,format)=>{const s=el('select'),p=el('option',placeholder);p.value='';s.append(p);for(const x of items){const o=el('option',format(x));o.value=x.id;s.append(o);}return s;};
+const input=(type)=>{const n=el('input');n.type=type;return n;};
+const groupNumber=n=>typeof n==='string'&&/^(POB-[A-F0-9]{32})-\d{3}$/.exec(n)?.[1];
+const states=new Set(['requested','approved','received','cancelled']);
+export function validNativeGroup(data,number){
+ return data?.mode==='native_d1'&&GROUP.test(number)&&data.number===number&&id(data.location_id)&&
+  txt(data.supplier,120)&&txt(data.location_name,150)&&Array.isArray(data.states)&&data.states.length===1&&states.has(data.states[0])&&
+  Array.isArray(data.rows)&&data.rows.length>=1&&data.rows.length<=60&&
+  new Set(data.rows.map(r=>r?.ingredient_id)).size===data.rows.length&&new Set(data.rows.map(r=>r?.id)).size===data.rows.length&&
+  data.rows.every((r,i)=>id(r?.id)&&id(r.ingredient_id)&&r.number===number+'-'+String(i+1).padStart(3,'0')&&
+   txt(r.ingredient_name,150)&&txt(r.unit,80)&&qty(r.qty)&&r.status===data.states[0])&&
+  (data.line_manual_confirmation===null||(txt(data.line_manual_confirmation?.at,80)&&txt(data.line_manual_confirmation?.actor_name,150)));
+}
+export function nativeLineDraft(data){
+ if(!validNativeGroup(data,data?.number)||data.states[0]!=='approved')throw Error('E_LINE_NOT_APPROVED');
+ return [data.supplier+' 您好，今日叫貨如下：','單號：'+data.number,'門市：'+data.location_name,'',
+  ...data.rows.map((r,i)=>(i+1)+'. '+r.ingredient_name+'：'+r.qty+' '+r.unit),'','麻煩確認品項與數量，謝謝！','請確認後依約定時段送貨。'].join('\n');
+}
+export function validBatchCreateReceipt(answer,key,items){
+ const r=answer?.result;if(answer?.ok!==true||r?.request_id!==key||!Array.isArray(r.groups)||r.groups.length<1||r.groups.length>items.length)return false;
+ const expected=new Map();for(const x of items)expected.set(x.supplier,(expected.get(x.supplier)||0)+1);
+ const ids=new Set(),numbers=new Set();
+ for(const g of r.groups){
+  if(!GROUP.test(g?.number||'')||numbers.has(g.number)||!expected.has(g.supplier)||
+   g.item_count!==expected.get(g.supplier)||!Array.isArray(g.ids)||g.ids.length!==g.item_count)return false;
+  numbers.add(g.number);expected.delete(g.supplier);
+  for(const i of g.ids){if(!id(i)||ids.has(i))return false;ids.add(i);}
+ }
+ return !expected.size&&ids.size===items.length;
+}
+export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live,token,enabled,rows,notice,refresh,onAuthExpired}){
+ const current=()=>live()&&!signal?.aborted;
+ if(!current()||enabled!==true||!['owner','manager','staff'].includes(role)||typeof token!=='string'||!token)return;
+ const panel=el('section');panel.className='panel';panel.append(el('h3','多品項叫貨／依供應商分單'));
+ let locked=false,pending=false,viewTicket=0,suggestTicket=0,stockTicket=0;
+ const controls=[],privateInputs=[],lines=[];
+ const disable=()=>controls.forEach(n=>{n.disabled=pending||locked;});
+ const alive=()=>current()&&!locked&&!pending;
+ const failure=e=>{if(!current())return;if(e?.status===401)onAuthExpired('工作階段已失效，請重新登入。');
+  else notice('無法確認叫貨資料，請重新整理。',true);};
+ const scrub=()=>{for(const n of privateInputs)n.value='';};
+ signal?.addEventListener('abort',()=>{locked=true;viewTicket++;suggestTicket++;stockTicket++;scrub();disable();panel.replaceChildren();},{once:true});
+ const run=async(url,action,data,validate,question)=>{
+  if(!alive()||!globalThis.confirm(question)||!alive())return;
+  const key=crypto.randomUUID();pending=true;disable();viewTicket++;suggestTicket++;stockTicket++;
+  try{
+   const answer=await api(url,{method:'POST',signal,referrerPolicy:'same-origin',headers:{
+    Accept:'application/json','Content-Type':'application/json','X-CSRF-Token':token,'X-Idempotency-Key':key},
+    body:JSON.stringify({action,data})});
+   if(!current())return;
+   if(!validate(answer,key))throw Error('E_UNCONFIRMED');
+   locked=true;notice('叫貨操作已完成。');await refresh();
+  }catch(e){if(!current())return;locked=true;
+   if(e?.status===401)onAuthExpired('工作階段已失效，請重新登入。');
+   else notice('未確認叫貨操作結果，請先核對單據，不要直接重送。',true);
+  }finally{pending=false;disable();}
+ };
+ const detailPane=el('section'),form=el('form'),linePane=el('div');
+ let storeRows,ingRows;
+ try{
+  const [stores,ingredients]=await Promise.all([api('/api/data?entity=locations',{signal}),api('/api/data?entity=ingredients',{signal})]);
+  if(!current())return;
+  if(stores?.mode!=='native_d1'||ingredients?.mode!=='native_d1'||!Array.isArray(stores.rows)||!Array.isArray(ingredients.rows)||
+   stores.rows.length>500||ingredients.rows.length>500)throw Error('E_CATALOG');
+  storeRows=stores.rows.filter(r=>r?.active===1&&id(r.id)&&txt(r.name,150));
+  ingRows=ingredients.rows.filter(r=>r?.active===1&&id(r.id)&&txt(r.name,150)&&txt(r.unit,80));
+ }catch(e){failure(e);return;}
+ if(!current())return;
+ const store=select(storeRows,'選擇門市',r=>r.name);
+ const stockById=new Map(ingRows.map(r=>[r.id,r]));
+ let catalog=new Map(),catalogStore='';
+ const fill=line=>{if(catalogStore!==store.value)return;const recommended=catalog.get(line.ingredient.value)||'';
+  if(!line.edited||!line.supplier.value){line.supplier.value=recommended;line.edited=false;}
+  line.supplier.title=recommended?'歷史供應商建議：'+recommended:'請手動確認供應商';};
+ const reload=async()=>{
+  const location=store.value,ticket=++suggestTicket;catalog=new Map();catalogStore='';
+  if(!id(location))return;
+  try{const r=await api('/api/order-batch/suggestions?location_id='+encodeURIComponent(location),{signal});
+   if(!alive()||ticket!==suggestTicket||store.value!==location)return;
+   if(r?.mode!=='native_d1'||!Array.isArray(r.rows)||r.rows.length>500||typeof r.truncated!=='boolean'||
+    !r.rows.every(x=>id(x.ingredient_id)&&x.location_id===location&&txt(x.supplier,120)))throw Error('E_SUGGESTIONS');
+   catalog=new Map(r.rows.map(x=>[x.ingredient_id,x.supplier]));catalogStore=location;
+   lines.forEach(fill);if(r.truncated)notice('供應商建議最多 500 筆，未顯示者請手動輸入。');
+  }catch(e){if(alive()&&ticket===suggestTicket)failure(e);}
+ };
+ const add=()=>{
+  if(!alive()||lines.length>=60)return null;
+  const box=el('div'),ingredient=select(ingRows,'選擇食材',r=>r.name+'（'+r.unit+'）'),amount=input('number'),supplier=input('text');
+  amount.min='0.001';amount.max='1000000';amount.step='0.001';supplier.maxLength=120;
+  const line={box,ingredient,amount,supplier,edited:false};
+  const remove=button('移除此列',()=>{if(!alive())return;const i=lines.indexOf(line);if(i>=0)lines.splice(i,1);box.remove();});
+  controls.push(ingredient,amount,supplier,remove);privateInputs.push(ingredient,amount,supplier);
+  supplier.addEventListener('input',()=>{line.edited=true;});
+  ingredient.addEventListener('change',()=>{if(!alive())return;line.edited=false;supplier.value='';fill(line);});
+  box.append(label('食材',ingredient),label('叫貨數量',amount),label('供應商',supplier),remove);linePane.append(box);lines.push(line);return line;
+ };
+ store.addEventListener('change',()=>{if(!alive())return;stockTicket++;
+  for(const l of lines){l.edited=false;l.supplier.value='';}return reload();});
+ const addButton=button('＋ 加入食材',()=>add());
+ const suggest=button('依安全庫存填入補貨建議',async()=>{
+  const location=store.value,ticket=++stockTicket;if(!alive()||!id(location))return;
+  try{const data=await api('/api/data?entity=stock',{signal});
+   if(!alive()||ticket!==stockTicket||location!==store.value)return;
+   if(data?.mode!=='native_d1'||!Array.isArray(data.rows)||data.rows.length>500)throw Error('E_STOCK');
+   let count=0;
+   for(const r of data.rows){if(r.location_id!==location||!stockById.has(r.ingredient_id)||lines.some(l=>l.ingredient.value===r.ingredient_id))continue;
+    if(typeof r.min_stock!=='number'||typeof r.on_hand!=='number'||!Number.isFinite(r.min_stock)||!Number.isFinite(r.on_hand))continue;
+    const missing=Math.round((r.min_stock-r.on_hand)*1000)/1000;if(!qty(missing))continue;
+    const l=lines.find(l=>!l.ingredient.value)||add();if(!l)break;
+    l.ingredient.value=r.ingredient_id;l.amount.value=String(missing);fill(l);count++;
+   }
+   notice('已填入 '+count+' 項可見庫存缺口（清單最多 500 筆，非完整盤點）；請確認數量及供應商。');
+  }catch(e){if(alive()&&ticket===stockTicket)failure(e);}
+ });
+ const submit=el('button','依供應商產生叫貨單');submit.type='submit';
+ controls.push(store,addButton,suggest,submit);
+ form.append(label('門市',store),linePane,addButton,suggest,submit);
+ form.addEventListener('submit',e=>{e.preventDefault();if(!alive())return;
+  const items=lines.map(l=>({ingredient_id:l.ingredient.value,qty:Number(l.amount.value),supplier:l.supplier.value.trim()}));
+  if(!storeRows.some(r=>r.id===store.value)||items.length<1||items.length>60||new Set(items.map(x=>x.ingredient_id)).size!==items.length||
+   !items.every(x=>stockById.has(x.ingredient_id)&&qty(x.qty)&&txt(x.supplier,120))){
+   notice('請選擇門市、不同食材、有效數量及供應商。',true);return;}
+  return run('/api/order-batch/create','order.batch-create',{location_id:store.value,items},
+   (a,k)=>validBatchCreateReceipt(a,k,items),'確定依供應商建立 '+items.length+' 個品項的叫貨單？');
+ });
+ panel.append(el('p','供應商為歷史建議，請人工確認；每批最多 60 項。'),form,el('h3','完整廠商叫貨單／LINE'),detailPane);
+ add();
+ const open=async number=>{
+  if(!alive()||!GROUP.test(number))return;
+  const ticket=++viewTicket;detailPane.replaceChildren();
+  try{
+   const data=await api('/api/order-batch?number='+encodeURIComponent(number),{signal});
+   if(!alive()||ticket!==viewTicket)return;
+   if(!validNativeGroup(data,number))throw Error('E_GROUP');
+   const state=data.states[0],manager=role==='manager'||role==='owner';
+   const owns=()=>alive()&&ticket===viewTicket;
+   detailPane.append(el('h4',data.number+' · '+data.supplier+' · '+data.location_name),
+    el('p',({requested:'待主管核准',approved:'已核准',received:'已驗收入庫',cancelled:'已取消'})[state]));
+   const list=el('ul');for(const r of data.rows)list.append(el('li',r.ingredient_name+'：'+r.qty+' '+r.unit));detailPane.append(list);
+   const sent=data.line_manual_confirmation;
+   detailPane.append(el('p',sent?'人工確認送出：'+sent.at+' · '+sent.actor_name:'尚無人工送出確認'));
+   const action=(cmd,text,target,question)=>{
+    const b=button(text,()=>{if(!owns())return;return run('/api/order-batch/change',cmd,{number,expected_status:state},
+     (a,k)=>a?.ok===true&&a.result?.request_id===k&&a.result?.number===number&&a.result?.status===target&&
+       a.result?.item_count===data.rows.length&&(cmd!=='order.batch-mark-sent'||a.result.manual_confirmation===true),question);});
+    controls.push(b);detailPane.append(b);
+   };
+   if(manager&&state==='requested')action('order.batch-approve','主管整單核准','approved','確定核准完整廠商單？');
+   if(state==='approved'){
+    const message=nativeLineDraft(data),area=el('textarea');area.readOnly=true;area.value=message;area.rows=10;privateInputs.push(area);
+    detailPane.append(area,el('p','請在 LINE 選對廠商並自行送出；人工確認不是平台送達或已讀回執。'));
+    const copy=button('複製 LINE 文字',async()=>{if(!owns())return;try{await navigator.clipboard.writeText(message);
+     if(owns())notice('已複製草稿，請自行核對並送出。');}catch{if(owns()){area.focus();area.select();notice('請手動複製已選取的文字。');}}});
+    const share=button('開啟 LINE 分享畫面',()=>{if(owns()&&globalThis.confirm('開啟 LINE 分享，請選擇正確廠商；不會自動送出。')&&owns())
+     globalThis.open('https://line.me/R/share?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');});
+    controls.push(copy,share);detailPane.append(copy,share);
+    if(!sent)action('order.batch-mark-sent','我已在 LINE 手動送出','approved','確定已在 LINE 手動按下送出？這不是送達回執。');
+    if(manager)action('order.batch-receive','整張驗收入庫','received','確定所有品項均已驗收？此次僅登錄庫存，逐品項進價功能尚未整合。');
+   }
+   if(manager&&['requested','approved'].includes(state))action('order.batch-cancel','取消整張單','cancelled','確定取消？如已通知廠商，仍須人工聯絡取消。');
+  }catch(e){if(alive()&&ticket===viewTicket)failure(e);}
+ };
+ const numbers=[...new Set((Array.isArray(rows)?rows:[]).map(r=>groupNumber(r?.number)).filter(Boolean))];
+ const browse=el('div');
+ for(const n of numbers){const b=button('查看廠商單／LINE '+n,()=>open(n));controls.push(b);browse.append(b);}
+ const manual=input('text');manual.maxLength=36;manual.placeholder='POB-完整廠商單號';
+ const find=button('查詢完整廠商單',()=>{if(!GROUP.test(manual.value.trim())){notice('請輸入完整 POB 廠商單號。',true);return;}return open(manual.value.trim());});
+ controls.push(manual,find);privateInputs.push(manual);browse.append(label('歷史廠商單號',manual),find);
+ panel.append(browse);if(current())pane.append(panel);
+}

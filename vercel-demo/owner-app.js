@@ -7,6 +7,7 @@ import {renderOwnerAudit} from './native-owner-audit-ui.mjs';
 import {renderNativeLeaveActions} from './native-leave-ui.mjs';
 import {renderNativeShiftActions} from './native-shift-ui.mjs';
 import {renderNativeTrainingActions} from './native-training-ui.mjs';
+import {renderNativeOrderBatchWorkspace} from './native-order-batch-workspace-ui.mjs';
 import {renderNativeEvaluationActions} from './native-evaluation-ui.mjs';
 import {nativeOwnerReportSheet} from './native-owner-report.mjs';
 import './xlsx-lite.js'; // Reviewed shared browser writer (same implementation as local SQLite)
@@ -1194,7 +1195,25 @@ async function refresh(){
     render(data);
     if(view==='tasks')await taskActions(data.rows,marker);
     if(view==='locations'||view==='ingredients')await catalogActions(marker);
-    if(view==='purchase_orders')await orderActions(data.rows,marker);
+    if(view==='purchase_orders'){
+      await orderActions(data.rows,marker);
+      if(marker!==revision)return;
+      const epoch=authEpoch,token=csrf,signal=controller.signal;
+      const live=()=>marker===revision&&view==='purchase_orders'&&liveAuth(epoch,token)&&!signal.aborted;
+      // Reconfirm on every navigation or refresh, rather than caching an old
+      // gate from the login screen. Both Native batch routes must be released.
+      if(live()&&orderWriteEnabled){
+        const status=await api('/api/native/status',{signal});
+        if(!live())return;
+        if(status.mode==='native'&&status.login_enabled===true&&status.order_write_enabled===true&&status.order_batch_write_enabled===true){
+          await renderNativeOrderBatchWorkspace({pane:$('content'),api,role,signal,live,token,
+            enabled:true,pricedReceiptEnabled:status.order_batch_priced_receipt_enabled===true,rows:data.rows,notice:say,refresh,onAuthExpired:showLogin});
+        }else{
+          const note=el('p','多品項叫貨／LINE 功能尚未正式啟用；單品項叫貨依原授權操作。');
+          note.className='native-batch-unavailable';$('content').append(note);
+        }
+      }
+    }
     if(view==='stocktakes')await stocktakeActions(data.rows,marker);
     if(view==='stock')await stockUsageActions(marker);
     if(view==='stock')await stockV4Actions(marker);

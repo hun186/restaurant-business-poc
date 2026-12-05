@@ -7,7 +7,7 @@ import {renderOwnerAudit} from './native-owner-audit-ui.mjs';
 import {renderNativeLeaveActions} from './native-leave-ui.mjs';
 import {renderNativeShiftActions} from './native-shift-ui.mjs';
 import {renderNativeTrainingActions} from './native-training-ui.mjs';
-import {renderNativeOrderBatchWorkspace} from './native-order-batch-workspace-ui.mjs';
+import {renderNativeOrderBatchWorkspace,nativeBatchGroupNumber} from './native-order-batch-workspace-ui.mjs';
 import {renderNativeEvaluationActions} from './native-evaluation-ui.mjs';
 import {nativeOwnerReportSheet} from './native-owner-report.mjs';
 import './xlsx-lite.js'; // Reviewed shared browser writer (same implementation as local SQLite)
@@ -118,6 +118,7 @@ function table(entity,rows,asOf=null){
  for(const col of model.columns){
   const th=el('th',col.label);th.scope='col';head.append(th);
  }
+ let batchOpen=null;
  if(catalogManage){const th=el('th','操作');th.scope='col';head.append(th);}
  header.append(head);grid.append(caption,header,body);frame.append(grid);
  empty.className='native-search-empty';empty.hidden=true;
@@ -164,6 +165,9 @@ function table(entity,rows,asOf=null){
     });
     buttons.append(edit,toggle);cell.append(buttons);tr.append(cell);
    }
+   if(batchOpen){const td=el('td'),number=nativeBatchGroupNumber(entry.record?.number);
+    if(number){const b=el('button','查看廠商單／LINE');b.type='button';b.className='native-batch-secondary';b.setAttribute('aria-label','查看廠商單／LINE '+number);b.addEventListener('click',()=>{if(current===revision&&liveAuth(exportEpoch,exportToken))return batchOpen(number);});td.append(b);}
+    tr.append(td);}
    fragment.append(tr);
   }
   body.replaceChildren(fragment);
@@ -202,7 +206,9 @@ function table(entity,rows,asOf=null){
  sizeSelect.addEventListener('change',()=>{pageSize=Number(sizeSelect.value);page=1;draw();});
  previous.addEventListener('click',()=>{if(page>1){page--;draw();}});
  next.addEventListener('click',()=>{page++;draw();});
- wrapper.append(toolbar,frame,empty,pager);draw();return wrapper;
+ wrapper.append(toolbar,frame,empty,pager);draw();
+ if(entity==='purchase_orders')wrapper.setBatchOpen=open=>{if(current!==revision||!liveAuth(exportEpoch,exportToken)||batchOpen||typeof open!=='function')return;batchOpen=open;const th=el('th','操作');th.scope='col';head.append(th);draw();};
+ return wrapper;
 }
 function render(data){
   if(data?.mode!=='native_d1')throw Error('伺服器資料模式不正確。');
@@ -248,8 +254,9 @@ function render(data){
     }
     content.append(panel);
   }
-  content.append(data.rows.length?
-    table(view,data.rows,HISTORICAL_COST_VIEWS.has(view)?data.as_of:null):el('p','目前授權範圍內沒有符合條件的資料。資料可能尚未建立，或目前身分沒有相關資料可檢視。'));
+  const rendered=data.rows.length?
+    table(view,data.rows,HISTORICAL_COST_VIEWS.has(view)?data.as_of:null):el('p','目前授權範圍內沒有符合條件的資料。資料可能尚未建立，或目前身分沒有相關資料可檢視。');
+  content.append(rendered);return rendered;
 }
 
 
@@ -1192,7 +1199,7 @@ async function refresh(){
       (HISTORICAL_COST_VIEWS.has(view)&&costAsOf?'&as_of='+encodeURIComponent(costAsOf):'');
     const data=await api(url,{signal:controller.signal});
     if(marker!==revision)return;
-    render(data);
+    const rendered=render(data);
     if(view==='tasks')await taskActions(data.rows,marker);
     if(view==='locations'||view==='ingredients')await catalogActions(marker);
     if(view==='purchase_orders'){
@@ -1206,8 +1213,9 @@ async function refresh(){
         const status=await api('/api/native/status',{signal});
         if(!live())return;
         if(status.mode==='native'&&status.login_enabled===true&&status.order_write_enabled===true&&status.order_batch_write_enabled===true){
-          await renderNativeOrderBatchWorkspace({pane:$('content'),api,role,signal,live,token,
+          const workspace=await renderNativeOrderBatchWorkspace({pane:$('content'),api,role,signal,live,token,
             enabled:true,pricedReceiptEnabled:status.order_batch_priced_receipt_enabled===true,rows:data.rows,notice:say,refresh,onAuthExpired:showLogin});
+          if(live()&&workspace)rendered?.setBatchOpen?.(workspace.open);
         }else{
           const note=el('p','多品項叫貨／LINE 功能尚未正式啟用；單品項叫貨依原授權操作。');
           note.className='native-batch-unavailable';$('content').append(note);

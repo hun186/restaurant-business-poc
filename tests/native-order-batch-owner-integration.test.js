@@ -24,10 +24,21 @@ test('Native owner page refresh connects real workspace to current capability an
  assert(part.includes("liveAuth(epoch,token)&&!signal.aborted"));
  assert(part.includes("if(!live())return"));
  assert(part.includes("await renderNativeOrderBatchWorkspace({pane:$('content'),api,role,signal,live,token"));
+ assert(part.includes('if(live()&&workspace)rendered?.setBatchOpen?.(workspace.open)'));
+ assert(app.includes("el('button','查看廠商單／LINE')"));assert(app.includes("nativeBatchGroupNumber(entry.record?.number)"));
  assert(part.includes("enabled:true,pricedReceiptEnabled:status.order_batch_priced_receipt_enabled===true,rows:data.rows,notice:say,refresh,onAuthExpired:showLogin"));
- assert(app.includes("import {renderNativeOrderBatchWorkspace} from './native-order-batch-workspace-ui.mjs'"));
+ assert(app.includes("import {renderNativeOrderBatchWorkspace,nativeBatchGroupNumber} from './native-order-batch-workspace-ui.mjs'"));
  assert(ui.includes("https://line.me/R/share?text="));
  assert.doesNotMatch(ui,/mock\.js|localStorage|sessionStorage|\.innerHTML\s*=|\/api\/command/);
  assert(css.includes(".native-batch-line{display:grid"));
  assert(css.includes("@media(max-width:760px){.native-batch-line"));
+});
+
+test('batch toolbar and native modal presentation preserve data isolation and list pagination',()=>{
+ const app=read('vercel-demo/owner-app.js'),css=read('vercel-demo/owner-app.css'),ui=read('vercel-demo/native-order-batch-workspace-ui.mjs');
+ assert(ui.includes("el('dialog')"));assert(ui.includes('modal.dialog.showModal()'));assert(ui.includes('if(old.dialog.open)old.dialog.close()'));
+ assert(ui.includes("modal.dialog.addEventListener('cancel'"));assert(ui.includes("pane.prepend(panel)"));
+ assert(ui.includes("el('table')"));assert(ui.includes("priceRows.set(r.id,cell)"));
+ assert(app.includes('wrapper.setBatchOpen'));assert(app.includes('pageNativeEntries(shown,page,pageSize)'));
+ assert(css.includes('.native-batch-modal::backdrop'));assert(css.includes('.native-batch-table-wrap{overflow-x:auto'));
 });

@@ -36,7 +36,7 @@ test('Native owner page refresh connects real workspace to current capability an
 
 test('batch toolbar and native modal presentation preserve data isolation and list pagination',()=>{
  const app=read('vercel-demo/owner-app.js'),css=read('vercel-demo/owner-app.css'),ui=read('vercel-demo/native-order-batch-workspace-ui.mjs');
- assert(ui.includes("el('dialog')"));assert(ui.includes('modal.dialog.showModal()'));assert(ui.includes('if(old.dialog.open)old.dialog.close()'));
+ assert(ui.includes("presentation.nativeDialogDOM(document,title)"));assert(ui.includes('modal.dialog.showModal()'));assert(ui.includes('if(old.dialog.open)old.dialog.close()'));
  assert(ui.includes("modal.dialog.addEventListener('cancel'"));assert(ui.includes("pane.prepend(panel)"));
  assert(ui.includes("presentation.detailTableDOM(document,data,priced"));assert(ui.includes("for(const {amount,unit,date} of priceFields)"));
  assert(app.includes('wrapper.setBatchOpen'));assert(app.includes('pageNativeEntries(shown,page,pageSize)'));

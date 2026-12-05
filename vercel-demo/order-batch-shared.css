@@ -1,0 +1,49 @@
+/* Shared order-batch UI. Loaded after each platform's base stylesheet.
+   Scope to order dialogs only; never override unrelated forms or auth overlays. */
+.order-batch-dialog.modal,.order-batch-dialog.native-batch-modal{
+ box-sizing:border-box;width:min(940px,calc(100vw - 32px));max-width:100%;max-height:calc(100dvh - 32px);
+ overflow:auto;border:1px solid var(--line);border-radius:15px;padding:24px;background:#fff;
+ color:var(--ink);box-shadow:0 20px 70px #052a3740
+}
+.order-batch-dialog h2{font-size:22px;line-height:1.4;margin:0 0 12px}
+.order-batch-dialog h4{overflow-wrap:anywhere}
+.order-batch-dialog p{overflow-wrap:anywhere}
+.order-batch-dialog form{display:grid;gap:12px;align-items:start;min-width:0}
+.order-batch-dialog form label,.order-batch-dialog td label{display:grid;gap:5px;min-width:0;width:100%;color:var(--muted);font-size:12px;font-weight:700}
+.order-batch-dialog .batch-line,.order-batch-dialog .native-batch-line{
+ display:grid;grid-template-columns:minmax(0,2fr) minmax(90px,1fr) minmax(0,2fr) auto;gap:9px;align-items:end;
+ border-bottom:1px solid var(--line);padding:10px 0;min-width:0
+}
+.order-batch-dialog input,.order-batch-dialog select,.order-batch-dialog textarea{
+ box-sizing:border-box;min-width:0;max-width:100%;width:100%;padding:9px 11px;
+ border:1px solid #d9e3e7;border-radius:9px;background:#fff;font:inherit;color:var(--ink)
+}
+.order-batch-dialog textarea{min-height:160px;resize:vertical;font-size:14px}
+.order-batch-dialog .form-actions,.order-batch-dialog .native-batch-actions{
+ display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:0
+}
+.order-batch-dialog .form-actions:last-child,.order-batch-dialog .native-batch-footer{
+ justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px
+}
+.order-batch-dialog .btn,.order-batch-dialog .native-batch-primary,.order-batch-dialog .native-batch-secondary{
+ box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:38px;
+ padding:8px 12px;border:1px solid #dce5e9;border-radius:8px;background:#fff;color:var(--ink);font:inherit;
+ font-weight:700;text-align:center;white-space:normal;overflow-wrap:anywhere;margin:0
+}
+.order-batch-dialog .btn.primary,.order-batch-dialog .native-batch-primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+.order-batch-dialog button:disabled{opacity:.55;cursor:not-allowed}
+.order-batch-dialog :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.order-batch-table-wrap{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:9px}
+.order-batch-dialog .order-batch-table-wrap table{width:100%;min-width:490px;border-collapse:collapse;margin:0;text-align:left}
+.order-batch-dialog .order-batch-table-wrap th,.order-batch-dialog .order-batch-table-wrap td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.order-batch-dialog .order-batch-table-wrap th{background:#f9fbfc;color:#536b77;font-size:12px}
+.order-batch-dialog .order-batch-table-wrap td:has(input){min-width:185px}
+.order-batch-dialog .order-batch-table-wrap td label{margin-bottom:6px}
+@media(max-width:760px){
+ .order-batch-dialog.modal,.order-batch-dialog.native-batch-modal{width:calc(100vw - 32px);max-height:calc(100dvh - 32px);padding:16px}
+ .order-batch-dialog h2{font-size:19px}
+ .order-batch-dialog .batch-line,.order-batch-dialog .native-batch-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
+ .order-batch-dialog .batch-line label:first-child,.order-batch-dialog .native-batch-line label:first-child{grid-column:1/-1}
+ .order-batch-dialog .batch-line button,.order-batch-dialog .native-batch-line button{grid-column:1/-1;justify-self:end}
+ .order-batch-dialog .form-actions button,.order-batch-dialog .native-batch-actions button,.order-batch-dialog .form-actions a{flex:1 1 auto}
+}

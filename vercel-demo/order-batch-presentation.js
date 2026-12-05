@@ -78,7 +78,7 @@
  }
  function createFormHTML(locations){
   const c=renderCreateForm(locations,false,htmlMake);
-  return htmlMake('div',{className:'modal',role:'dialog','aria-modal':'true','aria-label':'建立多品項叫貨'},'',[htmlMake('h2',{},createForm.title),c.hint,c.form]);
+  return htmlMake('div',{className:'modal order-batch-dialog',role:'dialog','aria-modal':'true','aria-label':'建立多品項叫貨'},'',[htmlMake('h2',{},createForm.title),c.hint,c.form]);
  }
  function createFormDOM(doc,locations){return renderCreateForm(locations,true,domMake(doc));}
  // Same table and optional receiving-price controls in both adapters.
@@ -101,10 +101,18 @@
   }));
   return {table:make('table',{},'',[head,body]),priceFields};
  }
- function detailTableHTML(data,priced,today){return renderDetailTable(data,priced,false,today,htmlMake).table;}
+ function detailTableHTML(data,priced,today){return htmlMake('div',{className:'order-batch-table-wrap'},'',[renderDetailTable(data,priced,false,today,htmlMake).table]);}
  function detailTableDOM(doc,data,priced,today){
   const make=domMake(doc),r=renderDetailTable(data,priced,true,today,make);
-  return {frame:make('div',{className:'native-batch-table-wrap'},'',[r.table]),priceFields:r.priceFields};
+  return {frame:make('div',{className:'native-batch-table-wrap order-batch-table-wrap'},'',[r.table]),priceFields:r.priceFields};
  }
- root.OrderBatchPresentation=Object.freeze({lineText,detailModel,createForm,ingredientLabel,createLineHTML,createLineDOM,createFormHTML,createFormDOM,detailTableHTML,detailTableDOM});
+ // Common dialog shell / visible status area; lifecycle remains with the
+ // runtime's existing modal root or native dialog/session controller.
+ function nativeDialogDOM(doc,title){
+  const make=domMake(doc),dialog=make('dialog',{className:'native-batch-modal order-batch-dialog'}),heading=make('h2',{},title);
+  const message=make('p',{className:'native-batch-message'}),body=make('div',{className:'native-batch-modal-body'});
+  dialog.setAttribute('aria-label',title);message.setAttribute('role','status');message.setAttribute('aria-live','polite');
+  dialog.append(heading,message,body);return {dialog,message,body};
+ }
+ root.OrderBatchPresentation=Object.freeze({lineText,detailModel,createForm,ingredientLabel,createLineHTML,createLineDOM,createFormHTML,createFormDOM,detailTableHTML,detailTableDOM,nativeDialogDOM});
 })(globalThis);

@@ -123,7 +123,7 @@ window.OrderBatchUI=(()=>{
   const message=lineText(data);
   const sent=data.line_manual_confirmation;
   const approved=state==='approved',manager=can('manager');
-  const node=show('<div class="modal order-batch-modal" role="dialog" aria-modal="true" aria-label="廠商叫貨單">'+
+  const node=show('<div class="modal order-batch-modal order-batch-dialog" role="dialog" aria-modal="true" aria-label="廠商叫貨單">'+
    '<h2>廠商叫貨單預覽</h2><p><strong>'+safe(data.number)+'</strong> · '+safe(status)+' · '+safe(data.supplier)+'</p>'+
    presentation.detailTableHTML(data,manager&&approved,new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}))+
    '<p>LINE 文字草稿（請自行核對廠商與數量）</p><textarea id="batch-share-text" readonly rows="10">'+safe(message)+'</textarea>'+

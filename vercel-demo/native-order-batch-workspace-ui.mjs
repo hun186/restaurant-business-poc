@@ -47,9 +47,7 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
  const controls=[],privateInputs=[],lines=[],detailControls=[],detailInputs=[],dismissControls=[];
  let activeDialog=null;
  const report=(s,e=false)=>{if(!current())return;notice(s,e);if(activeDialog){activeDialog.message.textContent=s;activeDialog.message.className='native-batch-message'+(e?' error':'');}};
- const makeDialog=(title)=>{const dialog=el('dialog'),heading=el('h2',title),message=el('p'),body=el('div');
-  dialog.className='native-batch-modal';dialog.setAttribute('aria-label',title);message.className='native-batch-message';message.setAttribute('role','status');message.setAttribute('aria-live','polite');body.className='native-batch-modal-body';
-  dialog.append(heading,message,body);return {dialog,message,body};};
+ const makeDialog=title=>presentation.nativeDialogDOM(document,title);
  const createModal=makeDialog(fields.title),detailModal=makeDialog('廠商叫貨單預覽');
  const detach=(arr,n)=>{const i=arr.indexOf(n);if(i>=0)arr.splice(i,1);};
  const trackDetail=(n,privateField=false)=>{controls.push(n);detailControls.push(n);if(privateField){privateInputs.push(n);detailInputs.push(n);}return n;};

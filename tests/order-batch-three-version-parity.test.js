@@ -43,7 +43,8 @@ async function native(t){
  const send=async(action,data)=>{const url=action==='order.batch-create'?'/api/order-batch/create':data.prices?'/api/order-batch/receive-priced':'/api/order-batch/change';
   const r=await request(url,{action,data});return {ok:r.ok,result:r.body.result};};
  return {loc,ids,send,detail:async number=>(await request('/api/order-batch?number='+number)).body,
-  data:async entity=>{const r=await request('/api/data?entity='+entity);assert(r.ok,entity);return r.body.rows;}};
+  data:async entity=>{const r=await request('/api/data?entity='+entity);assert(r.ok,entity);return r.body.rows;},
+  evidence:entity=>{assert(['stock_moves','ingredient_prices'].includes(entity));return db.prepare('SELECT * FROM '+entity).all();}};
 }
 function normalizedPrice(p){return {ingredient_id:p.ingredient_id,location_id:p.location_id,supplier:p.supplier,price_date:p.price_date,unit:p.unit,price_cents:p.price_cents??Math.round(p.unit_price_twd*100)};}
 async function scenario(f,variant){
@@ -76,9 +77,24 @@ async function scenario(f,variant){
  assert.equal((await f.data('ingredient_prices')).length,baselinePrices);
  assert((await act('order.batch-receive','approved',{prices:{[first.id]:price}})).ok);
  d=await detail();assert.deepEqual(Array.from(d.states),['received']);assert(d.line_manual_confirmation);
- const moves=(await f.data('stock_moves')).filter(m=>m.move_type==='purchase'&&d.rows.some(r=>r.id===m.reference_id));
+ const visibleMoves=await f.data('stock_moves');
+ const ledger=f.evidence?f.evidence('stock_moves'):visibleMoves;
+ const moves=ledger.filter(m=>m.move_type==='purchase'&&d.rows.some(r=>r.id===m.reference_id));
+ if(f.evidence){
+  const projected=visibleMoves.filter(m=>m.move_type==='purchase'&&d.rows.some(r=>r.ingredient_name===m.ingredient_name));
+  assert.equal(projected.length,2);assert.deepEqual(projected.map(m=>Number(m.qty_delta)).sort((x,y)=>x-y),[8,12]);
+  assert(projected.every(m=>!Object.hasOwn(m,'reference_id')),'Native deliberately omits internal reference IDs');
+ }
  assert.equal(moves.length,2);assert.deepEqual(moves.map(m=>Number(m.qty_delta)).sort((x,y)=>x-y),[8,12]);
- const prices=(await f.data('ingredient_prices')).filter(p=>p.supplier===vendor&&p.price_date===date);
+ const visiblePrices=await f.data('ingredient_prices');
+ const prices=(f.evidence?f.evidence('ingredient_prices'):visiblePrices).filter(p=>p.supplier===vendor&&p.price_date===date);
+ if(f.evidence){
+  const projected=visiblePrices.filter(p=>p.supplier===vendor&&p.price_date===date);
+  assert.equal(projected.length,1);assert.equal(projected[0].ingredient_name,first.ingredient_name);
+  assert.equal(projected[0].unit_price_twd,12.34);assert.equal(projected[0].source,'receiving');
+  assert.equal(prices[0].reference_id,first.id);
+  assert(!Object.hasOwn(projected[0],'reference_id'),'Native price projection omits internal IDs');
+ }
  assert.equal(prices.length,1);
  assert.deepEqual(normalizedPrice(prices[0]),{ingredient_id:a,location_id:loc,supplier:vendor,price_date:date,unit:'公斤',price_cents:1234});
  assert.equal((await act('order.batch-receive','approved',{prices:{[first.id]:price}})).ok,false);

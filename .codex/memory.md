@@ -1,5 +1,7 @@
 # 餐廳好管家 Project Memory
 
+> **2026-12-05｜#284 整單交易**：#286 exact HEAD `056132a00611d9d4e8a454532eb76e446a3376cb` Hosted 5/5 PASS、formal Codex completed 0/0，已 Squash Merge main `2064962cc29b6173674ce8d3d44c546406519322`，合併後 CI 待驗。#287 原 HEAD `105aeeae492fa1d84d730c911a6797ff87582701` Hosted 5/5 PASS，整合 #286 main、保留 lifecycle 核心與測試原始 bytes，重驗 pins／CI／正式 Review。未接公開寫入、未操作 Production D1/Gate/部署。
+
 > **2026-12-05｜#284 供應商分單進度**：#285 最新 HEAD `9a7ff74ac362ee9b4c747775a66507217f5e107b` Hosted 5/5 PASS、正式 Codex completed 0/0，已 Squash Merge main `d3a6551a5307ecc36cf2a6b428339334bfa720d9`；合併後 CI 待驗。#286 原 HEAD `dc5a9de7aae4bf198666d74c0e8b723a8f699b79` Hosted 5/5 PASS，現整合 #285 main、保留交易核心與測試原始 bytes，重新驗證完整 SHA pins；尚未合併或接入 HTTP，無正式寫入/部署。後續：獨立預設關閉 batch gate、Native HTTP、整單狀態、LINE UI。
 
 > **2026-12-05｜#282 已合併、#284 廠商叫貨單與 LINE 功能差異**：#282 Squash main `71272ca6187b8762e7e66c27fae87ad839e2f9c3`，合併後 Verify #47496870736 5/5 PASS。使用者要求 Cloudflare 補齊 Vercel 供應商分單／LINE。此候選增量先提供 Native 真實 D1 GET-only 供應商建議及完整廠商單（現有 order gate、角色與門市、Staff 自建單、日期有效、無進價揭露、全單完整性與稽核人工確認）；新寫入、UI、正式部署仍待後續。最新 HEAD CI/Codex 必須通過；本地 clone DNS 不可用，未跑完整本地 npm check。無正式 DB/Gate/Secrets/部署操作。

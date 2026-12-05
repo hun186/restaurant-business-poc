@@ -108,6 +108,8 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
 // graph; the preflight enforces closed inventories for every listed directory.
 // Never auto-regenerate hashes in CI. Update after human review only.
 export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
+  "cloudflare/native-order-batch-lifecycle-internal.mjs":"efb763f75af2fc6a4407f72035902a1188a645a5ee8649a5360dc31f1f7d3f40",
+  "tests/cloudflare-native-order-batch-lifecycle-internal.test.js":"ece74550d853f23cd5aaed1e33a7b62e6be427841f76f00ff3809375e75e1dcb",
   "cloudflare/native-order-batch-create-internal.mjs":"fc8a67ec0e206c65e2333dbb7241beb04b3d264a8b72d766b71bccc84989fe96",
   "tests/cloudflare-native-order-batch-create-internal.test.js":"c8d5b4f8e8c17961648280cfc90ccec91d3864e097860bf833f844b53e72c8a5",
   "cloudflare/native-order-batch-readonly.mjs":"a266d7b817c0511fbd6368e4022a780dfa46b44ddc4934dbcf3dc1cb478ad63b",

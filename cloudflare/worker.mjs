@@ -23,6 +23,7 @@ import { nativeCatalogHttp,nativeCatalogWriteEnabled } from './native-catalog-ht
 import { nativeOrderHttp,nativeOrderWriteEnabled } from './native-order-http.mjs';
 import {nativeOrderBatchReadonlyHttp} from './native-order-batch-readonly.mjs';
 import {nativeOrderBatchCreateHttp} from './native-order-batch-create-http.mjs';
+import {nativeOrderBatchLifecycleHttp} from './native-order-batch-lifecycle-http.mjs';
 import { nativeStocktakeHttp,nativeStocktakeWriteEnabled } from './native-stocktake-http.mjs';
 import { nativeRepairHttp,nativeRepairWriteEnabled } from './native-repair-http.mjs';
 import {nativeLeaveHttp} from './native-leave-http.mjs';
@@ -82,6 +83,7 @@ export default {
     if (pathname === '/api/order') return nativeOrderHttp(request,env);
     if (pathname === '/api/order-batch' || pathname === '/api/order-batch/suggestions') return nativeOrderBatchReadonlyHttp(request,env);
     if (pathname === '/api/order-batch/create') return nativeOrderBatchCreateHttp(request,env);
+    if (pathname === '/api/order-batch/change') return nativeOrderBatchLifecycleHttp(request,env);
     if (pathname === '/api/stocktake') return nativeStocktakeHttp(request,env);
     if (pathname === '/api/repair') return nativeRepairHttp(request,env);
     if (pathname === '/api/leave') return nativeLeaveHttp(request,env);

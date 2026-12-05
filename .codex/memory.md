@@ -1,5 +1,7 @@
 # 餐廳好管家 Project Memory
 
+> **2026-12-05｜#284 工作台整合前置**：#288 exact HEAD `3f8a1099ccaae1ce8cd1b91db9d254f69d6c4442` Hosted 5/5 PASS、Codex completed 0/0，已 Squash Merge main `429e9af38d73b99ba0de6ee2e6dc91ad91bcc740`。#289 原 stacked HEAD Hosted 5/5，合成 create/change Worker 路由、保留原 lifecycle HTTP 與測試、重驗 pins；待正式 Review。#290 原獨立 UI 元件 Hosted 5/5，待接入 owner-app，無正式 D1/Gate/部署。逐品項進價與 D1 UAT 尚待補齊。
+
 > **2026-12-05｜#284 Native HTTP**：#287 exact HEAD `4a93f6bf26dd63af6acc41eb6a208e285d40008c` Hosted 5/5 PASS、formal Codex 0/0，Squash Merge main `37ebfff6444468ec9693cbb4b8d44f82c76eb694`；合併後 CI 待驗。#288 原 HEAD `fd10d46ec9bb0ceda023549c8406762448840a87` Hosted 5/5 PASS、formal Codex 0/0，整合 #287 main／pins 後須重驗。#289 stacked lifecycle HTTP 原 HEAD Hosted PASS，待 #288 main 後整合兩路由與 pins。未操作 Production D1/Gate/部署；驗收逐項進價仍待補齊。
 
 > **2026-12-05｜#284 整單交易**：#286 exact HEAD `056132a00611d9d4e8a454532eb76e446a3376cb` Hosted 5/5 PASS、formal Codex completed 0/0，已 Squash Merge main `2064962cc29b6173674ce8d3d44c546406519322`，合併後 CI 待驗。#287 原 HEAD `105aeeae492fa1d84d730c911a6797ff87582701` Hosted 5/5 PASS，整合 #286 main、保留 lifecycle 核心與測試原始 bytes，重驗 pins／CI／正式 Review。未接公開寫入、未操作 Production D1/Gate/部署。

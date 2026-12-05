@@ -82,3 +82,19 @@ test('shared complete create form and receiving-price table preserve controls an
  for(const dir of ['public','vercel-demo'])assert.match(read(dir+'/order-batch-ui.js'),/presentation\.detailTableHTML/);
  assert.match(read('vercel-demo/native-order-batch-workspace-ui.mjs'),/presentation\.detailTableDOM/);
 });
+
+test('all three pages load identical scoped dialog CSS after platform styles',()=>{
+ const css=read('public/order-batch-shared.css');assert.equal(css,read('vercel-demo/order-batch-shared.css'));
+ for(const [file,base] of [['public/index.html','/styles.css'],['vercel-demo/index.html','/styles.css'],['vercel-demo/owner-app.html','/owner-app.css']]){
+  const html=read(file),idx=html.indexOf('/order-batch-shared.css');assert(idx>html.indexOf(base)&&html.indexOf(base)>=0);
+ }
+ assert.match(css,/\.order-batch-dialog \.batch-line,\.order-batch-dialog \.native-batch-line/);
+ assert.match(css,/@media\(max-width:760px\)/);assert.match(css,/\.order-batch-table-wrap\{max-width:100%;overflow-x:auto/);
+ assert.match(read('server.js'),/order-batch-shared\.css/);
+ const ctx=vm.createContext({});vm.runInContext(read('public/order-batch-presentation.js'),ctx);
+ const p=ctx.OrderBatchPresentation,doc={createElement:tag=>({tag,children:[],append(...xs){this.children.push(...xs);},setAttribute(k,v){this[k]=v;}})};
+ assert.match(p.createFormHTML([]),/modal order-batch-dialog/);
+ const shell=p.nativeDialogDOM(doc,'建立叫貨');assert.equal(shell.dialog.tag,'dialog');assert.match(shell.dialog.className,/order-batch-dialog/);
+ assert.equal(shell.dialog['aria-label'],'建立叫貨');assert.equal(shell.message['aria-live'],'polite');
+ assert.match(p.detailTableHTML({states:[],rows:[]},false,'2026-12-05'),/order-batch-table-wrap/);
+});

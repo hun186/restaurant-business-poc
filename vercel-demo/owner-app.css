@@ -134,8 +134,8 @@ table{border-collapse:collapse;width:100%;min-width:590px;text-align:left}th,td{
 .native-batch-modal textarea{width:100%;min-height:150px;resize:vertical}
 .native-batch-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px}
 .native-batch-modal table{min-width:490px}
-.native-batch-price-cell{display:grid;gap:6px;min-width:185px}
-.native-batch-price-cell label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
+.native-batch-price-cell{min-width:185px}
+.native-batch-price-cell label{display:grid;gap:3px;margin-bottom:6px;font-size:12px;color:var(--muted)}
 .native-batch-price-cell input{width:100%}
 .native-batch-browse{margin:0;gap:8px}
 @media(max-width:760px){.native-batch-modal{width:calc(100% - 20px);max-height:calc(100dvh - 20px);padding:16px}.native-batch-modal h2{font-size:19px}.native-batch-actions button{flex:1 1 auto;white-space:normal}.native-batch-browse{width:100%}.native-batch-browse label{width:100%}.native-batch-modal .native-batch-line label{width:100%}}

@@ -104,7 +104,7 @@ test('detail dialog close scrubs price and LINE data; detached action cannot sub
 });
 test('pending mutation prevents dialog escape/close and preserves no-repeat lock on uncertainty',async t=>{
  const f=await fixture(t);await f.open();const dialog=f.nodes('dialog')[1],mark=f.find('我已在 LINE');
- const p=mark.handlers.click();dialog.handlers.cancel({preventDefault(){}});assert(dialog.open);assert.equal(f.calls.length,1);
- f.deferred[0].reject(Error('network'));await p;dialog.handlers.cancel({preventDefault(){}});assert(!dialog.open);
+ const close=f.find('關閉');const p=mark.handlers.click();assert(close.disabled);dialog.handlers.cancel({preventDefault(){}});close.handlers.click();assert(dialog.open);assert.equal(f.calls.length,1);
+ f.deferred[0].reject(Error('network'));await p;assert(!close.disabled);close.handlers.click();assert(!dialog.open);
  await f.open();assert(!dialog.open);assert.equal(f.calls.length,1);
 });

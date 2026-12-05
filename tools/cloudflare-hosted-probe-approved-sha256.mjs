@@ -108,11 +108,11 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
 // graph; the preflight enforces closed inventories for every listed directory.
 // Never auto-regenerate hashes in CI. Update after human review only.
 export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
-  "tests/order-batch-shared-presentation.test.js":"2be7251ce6acfe49afb1f55cec623bd72fc13a9d4d98b375fda62cef78c55fc2",
-  "vercel-demo/order-batch-presentation.js":"11c8d5c4ab55b36a0b6de6d1e21f8ab264d9f904177d0c367713e9ef90126a25",
-  "public/order-batch-presentation.js":"11c8d5c4ab55b36a0b6de6d1e21f8ab264d9f904177d0c367713e9ef90126a25",
+  "tests/order-batch-shared-presentation.test.js":"9d0c6be773948315588c1e2d8d89a9db3766935e7b77e0dae3085df6cdea5c5f",
+  "vercel-demo/order-batch-presentation.js":"b20b9131d92861a475b2bbc948158d0983587a64d7ce847f204978484816ed0f",
+  "public/order-batch-presentation.js":"b20b9131d92861a475b2bbc948158d0983587a64d7ce847f204978484816ed0f",
   "tests/order-batch-three-version-parity.test.js":"414a38f9c1f1b1e48379ec2ef680860822a238f432b651cfc08be6e9f205182e",
-  "vercel-demo/native-order-batch-workspace-ui.mjs":"06e8ba59340f910741c82f4d74980dec9c346b0938449f3155db4554727bca59",
+  "vercel-demo/native-order-batch-workspace-ui.mjs":"c7bf1fbc1ce400e29b6c9c54a4c4b72de64dce902281a2ad560dd950510e3b4a",
   "tests/native-order-batch-workspace-ui.test.js":"81a7fc0749b8b83a3f3b9b9e645a1087777bb1e2ef96ce355cdeef6222aae06f",
   "tests/native-order-batch-owner-integration.test.js":"da543c8572efc0b7c41af7fb3eb306fd2806936296307131c58d28cf31d23e44",
   "cloudflare/native-order-batch-lifecycle-http.mjs":"45c14cf1ea0f9d61358b014572ef7f768170c38ed69994ff39baaf9f35e67ab2",
@@ -323,7 +323,7 @@ export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "vercel-demo/index.html":"bd073747f0f4b9aec4b544abad2f478b6143a6119a639d435bcf4fd682b44dab",
   "vercel-demo/mock.js":"2844da804d0e4aeb14f268d0029f495cf07ffb85465f3755c726f17468ee7deb",
   "vercel-demo/order-batch-demo.js":"d6f412f13b0bb5c0cd16c238516bb8220614eb0ca494520f5c6c71048efdd0ff",
-  "vercel-demo/order-batch-ui.js":"a9499984c13382b30daf05089724172e72903117933d1fa7d0ca3f8ee75aa5cf",
+  "vercel-demo/order-batch-ui.js":"d39fb856ed59ca08803f847d20015b2ef0558c8d47bd7b2838486e268caa33bc",
   "vercel-demo/pricing-demo.js":"9e7f7f9126b3156624ea4ca830b0169aa1b98d40ab0d024ff9edd8a567532419",
   "vercel-demo/report-ui.js":"cf3b85b543d1b0be50ed82b0c56c41bea48431ce1f16dfd6573d44753f1000b2",
   "vercel-demo/styles.css":"50e210212deba7f48261b795dfba72db1eb0df87a26bfd8f6f3598b88aebf1ad",
@@ -394,7 +394,7 @@ export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "public/app.js":"19d94f388b2c63a3fb07820fb0c05e98ed6ef1c1d2e3cc69f6da714118f4d64f",
   "public/backup-ui.js":"4b9f3bc7c86c6ae24e92568172c62a024b9fee868bb57b6aef872c60c4ec46d7",
   "public/index.html":"dbbb1b7ef2f3c98fcb166311087401b9d33b2ed50f6c48341b4be8d8efec059f",
-  "public/order-batch-ui.js":"a9499984c13382b30daf05089724172e72903117933d1fa7d0ca3f8ee75aa5cf",
+  "public/order-batch-ui.js":"d39fb856ed59ca08803f847d20015b2ef0558c8d47bd7b2838486e268caa33bc",
   "public/report-ui.js":"bf4c440abf8689d7fd7cdfda78ac24dceccf98b00b9b2f80984825ef2e2db405",
   "public/styles.css":"64bbe3755a8c85a7d912c4750458e306df912b848df21cd1aa15bae36fae65d1",
   "public/xlsx-lite.js":"03d9bf27044adec97fa1450a48e55e5785c2f1e99143c636376515af7844b268",

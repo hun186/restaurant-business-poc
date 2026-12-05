@@ -3,7 +3,7 @@
 // User verifies supplier/contact in LINE and performs the final Send action.
 window.OrderBatchUI=(()=>{
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const presentation=globalThis.OrderBatchPresentation;
+ const presentation=globalThis.OrderBatchPresentation,fields=presentation.createForm;
  const lineText=data=>presentation.lineText(data);
  const modal=()=>document.querySelector('#modal-root');
  // The shared modal is also used by legacy forms in app.js. Claim a ticket on
@@ -29,26 +29,26 @@ window.OrderBatchUI=(()=>{
   const locations=locRes.rows.filter(r=>r.active!==0),ingredients=ingRes.rows.filter(r=>r.active!==0);
   const catalog=supplierRes.rows;
   const node=show('<div class="modal" role="dialog" aria-modal="true" aria-label="建立多品項叫貨">'+
-   '<h2>一次選品，自動依廠商分單</h2><p>供應商建議來自各門市近期有效進價紀錄，可能不是目前的合約廠商；請在送單前確認。</p>'+
-   '<form id="batch-form"><label>門市<select id="batch-location" required>'+locations.map(l=>'<option value="'+safe(l.id)+'">'+safe(l.name)+'</option>').join('')+'</select></label>'+
-   '<div id="batch-lines"></div><button type="button" class="btn ghost" id="batch-add">＋ 加入食材</button> '+
-   '<button type="button" class="btn ghost" id="batch-suggest">依安全庫存填入補貨建議</button>'+
-   '<div class="form-actions"><button type="button" class="btn" data-close-batch>取消</button><button type="submit" class="btn primary" id="batch-submit">依供應商產生叫貨單</button></div></form></div>');
+   '<h2>'+safe(fields.title)+'</h2><p>'+safe(fields.hint)+'</p>'+
+   '<form id="batch-form"><label>'+safe(fields.store)+'<select id="batch-location" required>'+locations.map(l=>'<option value="'+safe(l.id)+'">'+safe(l.name)+'</option>').join('')+'</select></label>'+
+   '<div id="batch-lines"></div><button type="button" class="btn ghost" id="batch-add">'+safe(fields.add)+'</button> '+
+   '<button type="button" class="btn ghost" id="batch-suggest">'+safe(fields.suggest)+'</button>'+
+   '<div class="form-actions"><button type="button" class="btn" data-close-batch>'+safe(fields.cancel)+'</button><button type="submit" class="btn primary" id="batch-submit">'+safe(fields.submit)+'</button></div></form></div>');
   // Guard all asynchronous work on this form against the reused #modal-root.
   const form=node.querySelector('#batch-form');
   const ownsModal=()=>active(epoch,userId)&&!node.hidden&&node.querySelector('#batch-form')===form;
-  const options=ingredients.map(i=>'<option value="'+safe(i.id)+'">'+safe(i.name)+'（'+safe(i.unit)+'）</option>').join('');
+  const options=ingredients.map(i=>'<option value="'+safe(i.id)+'">'+safe(presentation.ingredientLabel(i))+'</option>').join('');
   let supplierEdited=new WeakSet();
   // Guard against double clicks, keyboard submits and concurrent submit events.
   // A successful request stays locked even if a subsequent refresh fails.
   let submitting=false;
   const add=()=>{
-   if(node.querySelectorAll('.batch-line').length>=60){toast('每次最多 60 種食材');return;}
+   if(node.querySelectorAll('.batch-line').length>=fields.maxLines){toast('每次最多 '+fields.maxLines+' 種食材');return;}
    const row=document.createElement('div');row.className='batch-line';
-   row.innerHTML='<label>食材<select class="batch-ingredient" required><option value="">選擇食材</option>'+options+'</select></label>'+
-    '<label>叫貨數量<input class="batch-qty" type="number" min="0.000001" step="any" required placeholder="數量"></label>'+
-    '<label>供應商<input class="batch-supplier" maxlength="120" required placeholder="請指定供應商"></label>'+
-    '<button type="button" class="btn ghost batch-remove">移除此列</button>';
+   row.innerHTML='<label>'+safe(fields.ingredient)+'<select class="batch-ingredient" required><option value="">'+safe(fields.chooseIngredient)+'</option>'+options+'</select></label>'+
+    '<label>'+safe(fields.quantity)+'<input class="batch-qty" type="number" min="0.000001" step="any" required placeholder="'+safe(fields.quantityPlaceholder)+'"></label>'+
+    '<label>'+safe(fields.supplier)+'<input class="batch-supplier" maxlength="'+fields.supplierMaxLength+'" required placeholder="'+safe(fields.supplierPlaceholder)+'"></label>'+
+    '<button type="button" class="btn ghost batch-remove">'+safe(fields.remove)+'</button>';
    row.querySelector('.batch-remove').onclick=()=>row.remove();
    row.querySelector('.batch-supplier').addEventListener('input',()=>supplierEdited.add(row));
    node.querySelector('#batch-lines').appendChild(row);
@@ -100,7 +100,7 @@ window.OrderBatchUI=(()=>{
     const locationId=node.querySelector('#batch-location').value;
     // Set the lock synchronously, BEFORE the first asynchronous operation.
     submitting=true;
-    if(submitButton){submitButton.disabled=true;submitButton.textContent='叫貨單建立中…';}
+    if(submitButton){submitButton.disabled=true;submitButton.textContent=fields.submitting;}
     let answer;
     try{
      answer=await api('/api/command','POST',{action:'order.batch-create',data:{
@@ -109,7 +109,7 @@ window.OrderBatchUI=(()=>{
      // A failed request can be retried; an accepted request must not be sent again.
      submitting=false;
      if(ownsModal()){
-      if(submitButton){submitButton.disabled=false;submitButton.textContent='依供應商產生叫貨單';}
+      if(submitButton){submitButton.disabled=false;submitButton.textContent=fields.submit;}
       toast('無法建立叫貨：'+error.message);
      }
      return;

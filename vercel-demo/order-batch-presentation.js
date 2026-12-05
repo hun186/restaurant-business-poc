@@ -15,5 +15,16 @@
   return {state,status:status(states,state),headers:['食材','數量','單位','狀態',...(priced===true?['此次進價（選填）']:[])],
    rows:data.rows.map(r=>({id:r.id,unit:r.unit,cells:[String(r.ingredient_name??''),String(r.qty??''),String(r.unit??''),status(rowStates,r.status)]}))};
  }
- root.OrderBatchPresentation=Object.freeze({lineText,detailModel});
+ // Shared wording/field order only; quantities, permissions and validation
+ // remain explicit in each caller's existing backend-specific contract.
+ const createForm=Object.freeze({
+  title:'一次選品，自動依廠商分單',
+  hint:'供應商建議來自各門市近期有效進價紀錄，可能不是目前的合約廠商；請在送單前確認。',
+  store:'門市',ingredient:'食材',quantity:'叫貨數量',supplier:'供應商',
+  chooseStore:'選擇門市',chooseIngredient:'選擇食材',quantityPlaceholder:'數量',supplierPlaceholder:'請指定供應商',
+  add:'＋ 加入食材',suggest:'依安全庫存填入補貨建議',remove:'移除此列',cancel:'取消',
+  submit:'依供應商產生叫貨單',submitting:'叫貨單建立中…',maxLines:60,supplierMaxLength:120
+ });
+ const ingredientLabel=r=>String(r.name??'')+'（'+String(r.unit??'')+'）';
+ root.OrderBatchPresentation=Object.freeze({lineText,detailModel,createForm,ingredientLabel});
 })(globalThis);

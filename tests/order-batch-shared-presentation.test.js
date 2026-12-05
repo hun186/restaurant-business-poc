@@ -23,3 +23,22 @@ test('common headings, status labels, rows and LINE text contain no private cost
  assert.throws(()=>nativeLineDraft(data),/NOT_APPROVED/,'presentation does not bypass Native validation');
  assert.doesNotMatch(read('public/order-batch-presentation.js'),/fetch\(|innerHTML|localStorage|sessionStorage/);
 });
+
+test('create-form wording and ingredient label are shared, but precision and transport stay runtime-specific',()=>{
+ const ctx=vm.createContext({});vm.runInContext(read('public/order-batch-presentation.js'),ctx);
+ const p=ctx.OrderBatchPresentation,f=p.createForm;
+ assert(Object.isFrozen(f));assert.equal(f.maxLines,60);assert.equal(f.supplierMaxLength,120);
+ assert.equal(f.title,'一次選品，自動依廠商分單');assert.equal(f.submit,'依供應商產生叫貨單');
+ assert.deepEqual([f.store,f.ingredient,f.quantity,f.supplier],['門市','食材','叫貨數量','供應商']);
+ assert.equal(p.ingredientLabel({name:'高麗菜',unit:'公斤'}),'高麗菜（公斤）');
+ for(const dir of ['public','vercel-demo']){
+  const source=read(dir+'/order-batch-ui.js');
+  assert.match(source,/fields\.title/);assert.match(source,/fields\.submit/);assert.match(source,/fields\.quantity/);
+  assert.match(source,/min="0\.000001" step="any"/);assert.match(source,/\/api\/command/);
+ }
+ const native=read('vercel-demo/native-order-batch-workspace-ui.mjs');
+ assert.match(native,/fields\.title/);assert.match(native,/fields\.submit/);assert.match(native,/fields\.quantity/);
+ assert.match(native,/amount\.min='0\.001';amount\.max='1000000';amount\.step='0\.001'/);
+ assert.match(native,/\/api\/order-batch\/create/);assert.match(native,/X-CSRF-Token/);assert.match(native,/X-Idempotency-Key/);
+ assert.equal(f.min,undefined);assert.equal(f.step,undefined);assert.equal(f.api,undefined);
+});

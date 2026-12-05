@@ -8,6 +8,7 @@ const base=()=>({
  mode:'native',login_enabled:true,
  task_write_enabled:true,catalog_write_enabled:true,order_write_enabled:true,
  stocktake_write_enabled:true,repair_write_enabled:true,
+ order_batch_write_enabled:false,order_batch_priced_receipt_enabled:false,
  price_write_enabled:false,stock_usage_write_enabled:false,
  stock_v4_gate_enabled:false,supplier_return_gate_enabled:false
 });
@@ -39,6 +40,8 @@ test('Native public first-phase check uses four credential-free GET requests',as
  assert.equal(result.status,'NATIVE_FIRST_PHASE_PUBLIC_READONLY_PASS');
  assert.equal(result.all_five_core_gates_open,true);
  assert.equal(result.second_stage_v4_gates_closed,true);
+ assert.equal(result.order_batch_write_gate_open,false);
+ assert.equal(result.order_batch_priced_receipt_gate_open,false);
  assert.equal(result.five_business_writes_executed,false);
  assert.equal(result.authenticated_owner_uat_verified,false);
  assert.equal(result.backup_freshness_verified,false);
@@ -159,4 +162,41 @@ test('New workflow is credential-free and limited to successful main push / manu
  assert.match(workflow,/event == 'push'/);
  assert.match(workflow,/cloudflare-hosted-probe-preflight.mjs/);
  assert.doesNotMatch(workflow,/secrets[.]|CLOUDFLARE_API_TOKEN|wrangler deploy|d1 execute/);
+});
+
+test('batch capability states are exact booleans and informational, never readiness prerequisites',async()=>{
+ const m=await loaded;
+ for(const [batch,priced,price] of [[false,false,false],[true,false,false],[true,true,true]]){
+  const input={...base(),order_batch_write_enabled:batch,order_batch_priced_receipt_enabled:priced,price_write_enabled:price};
+  const result=await m.inspectNativeFirstPhasePublic({fetchImpl:fixture({'/api/native/status':json(input)}).fetchImpl});
+  assert.equal(result.order_batch_write_gate_open,batch);
+  assert.equal(result.order_batch_priced_receipt_gate_open,priced);
+  assert.equal(result.price_write_gate_open,price);
+  assert.equal(result.release_authorized,false);
+  assert.equal(result.authenticated_owner_uat_verified,false);
+ }
+ for(const k of Object.keys(base())){
+  const missing=base();delete missing[k];
+  assert.throws(()=>m.attestNativeFirstPhaseStatus(missing),e=>e.stage==='STATUS'&&e.reason==='INVALID_SHAPE');
+  if(k!=='mode')for(const value of ['true',1,null,{}]){
+   assert.throws(()=>m.attestNativeFirstPhaseStatus({...base(),[k]:value}),e=>e.stage==='STATUS'&&e.reason==='INVALID_SHAPE');
+  }
+ }
+ assert.throws(()=>m.attestNativeFirstPhaseStatus({...base(),unknown_future_gate:true}),e=>e.stage==='STATUS'&&e.reason==='INVALID_SHAPE');
+});
+test('current actual Worker native status shape reaches existing core-gate validation without DB access',async()=>{
+ const m=await loaded,{default:worker}=await import('../cloudflare/worker.mjs');
+ const env={CLOUD_AUTH_PHASE:'native-production',CLOUD_NATIVE_LOGIN_GATE:'operator-released',
+  NATIVE_AUTH_SOURCE_PEPPER:'synthetic-first-phase-status-pepper-long-enough',
+  CLOUD_NATIVE_ORDER_WRITE_GATE:'operator-released',
+  CLOUD_NATIVE_ORDER_BATCH_WRITE_GATE:'operator-released',
+  CLOUD_NATIVE_PRICE_WRITE_GATE:'operator-released',
+  DB:{prepare(){throw Error('status must not read DB');},batch(){throw Error('status must not write DB');}}};
+ const response=await worker.fetch(new Request(m.HOST+'/api/native/status'),env);
+ assert.equal(response.status,200);
+ const actual=await response.json();
+ assert.deepEqual(Object.keys(actual).sort(),Object.keys(base()).sort());
+ assert.equal(actual.mode,'native');assert.equal(actual.order_batch_write_enabled,true);
+ assert.equal(actual.order_batch_priced_receipt_enabled,true);
+ assert.throws(()=>m.attestNativeFirstPhaseStatus(actual),e=>e.stage==='STATUS'&&e.reason==='CORE_WRITE_GATE_NOT_READY');
 });

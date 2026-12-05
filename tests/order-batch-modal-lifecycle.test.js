@@ -79,6 +79,7 @@ test('stale approval and replenishment replies cannot modify a later modal (real
   const ctx=vm.createContext({window:{confirm:()=>true},document:{
    querySelector:()=>modal,createElement:makeRow,body:{classList:{contains:()=>false}}
   },S,api,can:()=>true,refresh:async()=>{},toast:s=>notices.push(s),console});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..',dir,'order-batch-presentation.js'),'utf8'),ctx);
   vm.runInContext(source,ctx,{filename:dir+'/order-batch-ui.js'});
   const open=()=>ctx.window.OrderBatchUI.start();
   const fillDraft=(quantity,supplier)=>{

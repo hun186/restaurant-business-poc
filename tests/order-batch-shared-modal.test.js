@@ -25,6 +25,7 @@ test('legacy single-item form invalidates pending batch preview (real and demo)'
    def:{'order.create':{title:'建立叫貨申請',fields:[]}},
    E:s=>String(s),inputHtml:()=>'',toast:()=>{},console
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..',dir,'order-batch-presentation.js'),'utf8'),ctx);
   vm.runInContext(batch+'\n'+native.slice(beginning,ending),ctx);
   const old=ctx.window.OrderBatchUI.preview('old-order');
   assert.equal(pending.length,1);

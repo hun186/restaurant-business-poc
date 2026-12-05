@@ -1,4 +1,6 @@
 // Native-only supplier-order workspace; no demo API or automatic LINE send.
+import './order-batch-presentation.js';
+const presentation=globalThis.OrderBatchPresentation;
 // Caller supplies a live authenticated page and confirmed server capability.
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const GROUP=/^POB-[A-F0-9]{32}$/;
@@ -23,8 +25,7 @@ export function validNativeGroup(data,number){
 }
 export function nativeLineDraft(data){
  if(!validNativeGroup(data,data?.number)||data.states[0]!=='approved')throw Error('E_LINE_NOT_APPROVED');
- return [data.supplier+' 您好，今日叫貨如下：','單號：'+data.number,'門市：'+data.location_name,'',
-  ...data.rows.map((r,i)=>(i+1)+'. '+r.ingredient_name+'：'+r.qty+' '+r.unit),'','麻煩確認品項與數量，謝謝！','請確認後依約定時段送貨。'].join('\n');
+ return presentation.lineText(data);
 }
 export function validBatchCreateReceipt(answer,key,items){
  const r=answer?.result;if(answer?.ok!==true||r?.request_id!==key||!Array.isArray(r.groups)||r.groups.length<1||r.groups.length>items.length)return false;
@@ -168,11 +169,11 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
    const state=data.states[0],manager=role==='manager'||role==='owner';
    const owns=()=>alive()&&activeDialog===detailModal&&ticket===viewTicket;
    detailPane.replaceChildren();
-   detailPane.append(el('h4',data.number+' · '+data.supplier+' · '+data.location_name),
-    el('p',({requested:'待主管核准',approved:'已核准',received:'已驗收入庫',cancelled:'已取消'})[state]));
+   const model=presentation.detailModel(data,manager&&state==='approved'&&pricedReceiptEnabled===true);
+   detailPane.append(el('h4',data.number+' · '+data.supplier+' · '+data.location_name),el('p',model.status));
    const frame=el('div'),table=el('table'),head=el('thead'),header=el('tr'),body=el('tbody'),priceRows=new Map();frame.className='native-batch-table-wrap';
-   for(const title of ['食材','數量','單位','狀態',...(manager&&state==='approved'&&pricedReceiptEnabled===true?['此次進價（選填）']:[])]){const th=el('th',title);th.scope='col';header.append(th);}head.append(header);
-   for(const r of data.rows){const tr=el('tr');for(const value of [r.ingredient_name,String(r.qty),r.unit,({requested:'待核准',approved:'已核准',received:'已入庫',cancelled:'已取消'})[state]])tr.append(el('td',value));
+   for(const title of model.headers){const th=el('th',title);th.scope='col';header.append(th);}head.append(header);
+   for(const r of model.rows){const tr=el('tr');for(const value of r.cells)tr.append(el('td',value));
     if(manager&&state==='approved'&&pricedReceiptEnabled===true){const cell=el('td');cell.className='native-batch-price-cell';tr.append(cell);priceRows.set(r.id,cell);}body.append(tr);}
    table.append(head,body);frame.append(table);detailPane.append(frame);
    const actions=el('div');actions.className='native-batch-actions native-batch-footer';

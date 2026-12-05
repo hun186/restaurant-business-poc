@@ -68,6 +68,7 @@ test('latest create/preview opening wins over older pending GET (real + demo)',a
     querySelector:()=>modal,createElement:makeRow},
    S:active,api,can:()=>true,toast:()=>{},console
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..',dir,'order-batch-presentation.js'),'utf8'),ctx);
   vm.runInContext(source,ctx,{filename:dir+'/order-batch-ui.js'});
   const oldPreview=ctx.window.OrderBatchUI.preview('POB-old');
   assert.equal(previews.length,1);

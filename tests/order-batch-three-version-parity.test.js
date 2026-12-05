@@ -64,7 +64,7 @@ async function scenario(f,variant){
  d=await detail();assert.deepEqual(Array.from(d.states),['approved']);assert.equal(d.line_manual_confirmation,null);
  const first=d.rows.find(r=>r.ingredient_id===a),second=d.rows.find(r=>r.ingredient_id===b);
  assert(first&&second);
- const line=variant==='native'?(await ui).nativeLineDraft(d):(()=>{const ctx=vm.createContext({window:{},console});vm.runInContext(read((variant==='local'?'public':'vercel-demo')+'/order-batch-ui.js'),ctx);return ctx.window.OrderBatchUI.lineText(d);})();
+ const line=variant==='native'?(await ui).nativeLineDraft(d):(()=>{const ctx=vm.createContext({window:{},console}),dir=variant==='local'?'public':'vercel-demo';vm.runInContext(read(dir+'/order-batch-presentation.js'),ctx);vm.runInContext(read(dir+'/order-batch-ui.js'),ctx);return ctx.window.OrderBatchUI.lineText(d);})();
  assert(line.includes(vendor));assert(line.includes(g.number));assert(line.includes(first.ingredient_name+'：12 公斤'));assert(line.includes(second.ingredient_name+'：8 公斤'));assert(!line.includes(other));
  assert.equal((await detail()).line_manual_confirmation,null);
  assert((await act('order.batch-mark-sent','approved')).ok);assert((await detail()).line_manual_confirmation);

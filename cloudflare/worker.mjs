@@ -22,8 +22,8 @@ import {nativeShiftCapabilityHttp} from './native-shift-capability.mjs';
 import { nativeCatalogHttp,nativeCatalogWriteEnabled } from './native-catalog-http.mjs';
 import { nativeOrderHttp,nativeOrderWriteEnabled } from './native-order-http.mjs';
 import {nativeOrderBatchReadonlyHttp} from './native-order-batch-readonly.mjs';
-import {nativeOrderBatchCreateHttp} from './native-order-batch-create-http.mjs';
-import {nativeOrderBatchLifecycleHttp} from './native-order-batch-lifecycle-http.mjs';
+import {nativeOrderBatchCreateHttp,nativeOrderBatchWriteEnabled} from './native-order-batch-create-http.mjs';
+import {nativeOrderBatchLifecycleHttp,nativeOrderBatchLifecycleWriteEnabled} from './native-order-batch-lifecycle-http.mjs';
 import { nativeStocktakeHttp,nativeStocktakeWriteEnabled } from './native-stocktake-http.mjs';
 import { nativeRepairHttp,nativeRepairWriteEnabled } from './native-repair-http.mjs';
 import {nativeLeaveHttp} from './native-leave-http.mjs';
@@ -57,6 +57,7 @@ export default {
         task_write_enabled:nativeTaskWriteEnabled(env),
         catalog_write_enabled:nativeCatalogWriteEnabled(env),
         order_write_enabled:nativeOrderWriteEnabled(env),
+        order_batch_write_enabled:nativeOrderBatchWriteEnabled(env)&&nativeOrderBatchLifecycleWriteEnabled(env),
         stocktake_write_enabled:nativeStocktakeWriteEnabled(env),
         repair_write_enabled:nativeRepairWriteEnabled(env),
         price_write_enabled:nativePriceWriteEnabled(env),

@@ -109,7 +109,7 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
 // Never auto-regenerate hashes in CI. Update after human review only.
 export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "cloudflare/native-order-batch-readonly.mjs":"a266d7b817c0511fbd6368e4022a780dfa46b44ddc4934dbcf3dc1cb478ad63b",
-  "tests/cloudflare-native-order-batch-readonly.test.js":"bcaaf94fda9101acd0228950098e8ffed1f3792ddbcfbc108ace20da06179fe9",
+  "tests/cloudflare-native-order-batch-readonly.test.js":"8ba7cec29cea961a81b3d89a674e8eb6ba3751f1f890447906b855e36620e689",
   "cloudflare/native-training-capability.mjs":"f8a103efb06e17d2075d6292205cef23f86e83034cd1de1738011c1bd5562a28",
   "vercel-demo/native-training-ui.mjs":"d240fdef6e358b7468c39e8b979af01c8f34ae64b301b976e3a5c167cce204a5",
   "tests/native-training-ui.test.js":"c3f658bb3a46f5f2f66e50f15bff82877736747ab2fad0094bd6911aea5e0931",

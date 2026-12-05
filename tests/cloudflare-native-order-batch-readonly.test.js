@@ -20,7 +20,7 @@ async function fixture(t){
  }
  const stmt=(sql,a=[])=>({first:async()=>db.prepare(sql).get(...a),all:async()=>({results:db.prepare(sql).all(...a)})});
  const env={CLOUD_AUTH_PHASE:'native-production',CLOUD_NATIVE_LOGIN_GATE:'operator-released',
-  CLOUD_NATIVE_ORDER_WRITE_GATE:'operator-released',DB:{prepare(sql){assert.match(sql,/^(SELECT|WITH)\b/);return {...stmt(sql),bind:(...a)=>stmt(sql,a)};}}};
+  CLOUD_NATIVE_ORDER_WRITE_GATE:'operator-released',NATIVE_AUTH_SOURCE_PEPPER:'synthetic-order-batch-test-pepper-long-enough',DB:{async batch(){assert.fail('read-only must not batch');},prepare(sql){assert.match(sql,/^(SELECT|WITH)\b/);return {...stmt(sql),bind:(...a)=>stmt(sql,a)};}}};
  const call=async(who,url,e=env,headers={},method='GET')=>(await worker).default.fetch(new Request(site+url,
   {method,headers:{'sec-fetch-site':'same-origin',...(sessions[who]?{cookie:sessions[who]}:{}),...headers}}),e);
  const group='POB-'+randomUUID().replaceAll('-','').toUpperCase();

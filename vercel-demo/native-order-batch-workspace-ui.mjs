@@ -38,7 +38,7 @@ export function validBatchCreateReceipt(answer,key,items){
  }
  return !expected.size&&ids.size===items.length;
 }
-export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live,token,enabled,rows,notice,refresh,onAuthExpired}){
+export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live,token,enabled,pricedReceiptEnabled=false,rows,notice,refresh,onAuthExpired}){
  const current=()=>live()&&!signal?.aborted;
  if(!current()||enabled!==true||!['owner','manager','staff'].includes(role)||typeof token!=='string'||!token)return;
  const panel=el('section');panel.className='panel native-order-batch-workspace';panel.append(el('h3','多品項叫貨／依供應商分單'));
@@ -168,7 +168,45 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
      globalThis.open('https://line.me/R/share?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');});
     controls.push(copy,share);detailPane.append(copy,share);
     if(!sent)action('order.batch-mark-sent','我已在 LINE 手動送出','approved','確定已在 LINE 手動按下送出？這不是送達回執。');
-    if(manager)action('order.batch-receive','整張驗收入庫','received','確定所有品項均已驗收？此次僅登錄庫存，逐品項進價功能尚未整合。');
+    if(manager){
+     if(pricedReceiptEnabled!==true)action('order.batch-receive','整張驗收入庫','received','確定所有品項均已驗收？此次僅登錄庫存。');
+     else{
+      const priceFields=[],pricePanel=el('section');pricePanel.className='native-batch-prices';
+      pricePanel.append(el('h4','本次進價（選填）'),el('p','留空不新增歷史進價；輸入單價時須確認計價單位及生效日期。'));
+      const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+      for(const row of data.rows){
+       const line=el('div');line.className='native-batch-line';
+       const amount=input('number'),unit=input('text'),date=input('date');
+       amount.min='0.01';amount.max='1000000000';amount.step='0.01';unit.maxLength=20;unit.value=row.unit;date.value=today;
+       controls.push(amount,unit,date);privateInputs.push(amount,unit,date);
+       priceFields.push({row,amount,unit,date});
+       line.append(el('strong',row.ingredient_name),label('單價（元）',amount),label('計價單位',unit),label('生效日期',date));
+       pricePanel.append(line);
+      }
+      detailPane.append(pricePanel);
+      const receive=button('整張驗收入庫',()=>{
+       if(!owns())return;
+       const prices=Object.create(null);
+       for(const {row,amount,unit,date} of priceFields){
+        if(amount.validity?.badInput||(typeof amount.checkValidity==='function'&&!amount.checkValidity())){
+         notice('請修正「'+row.ingredient_name+'」進價格式。',true);return;}
+        const value=amount.value.trim();if(!value)continue;
+        const day=date.value,u=unit.value.trim();
+        if(!/^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/.test(value)||Number(value)<=0||Number(value)>1000000000||
+         !txt(u,20)||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||
+         new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day){
+         notice('請確認「'+row.ingredient_name+'」單價、計價單位及日期。',true);return;}
+        prices[row.id]={unit_price_twd:value,unit:u,price_date:day};
+       }
+       const n=Object.keys(prices).length,command={number,expected_status:state,...(n?{prices}:{})};
+       return run(n?'/api/order-batch/receive-priced':'/api/order-batch/change','order.batch-receive',command,
+        (a,k)=>a?.ok===true&&a.result?.request_id===k&&a.result?.number===number&&a.result?.status==='received'&&
+         a.result?.item_count===data.rows.length&&(n?a.result?.price_count===n:a.result?.price_count===undefined),
+        n?'確定所有品項均已驗收，並同步新增 '+n+' 筆歷史進價？':'確定所有品項均已驗收？未填進價將不新增歷史價格。');
+      });
+      controls.push(receive);detailPane.append(receive);
+     }
+    }
    }
    if(manager&&['requested','approved'].includes(state))action('order.batch-cancel','取消整張單','cancelled','確定取消？如已通知廠商，仍須人工聯絡取消。');
   }catch(e){if(alive()&&ticket===viewTicket)failure(e);}

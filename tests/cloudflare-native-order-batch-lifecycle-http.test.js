@@ -38,7 +38,7 @@ function fixture(t){
  const read=async who=>(await worker).default.fetch(new Request(site+'/api/order-batch?number='+number,
   {headers:{'sec-fetch-site':'same-origin',cookie:sessions[who].cookie}}),env);
  const snapshot=()=>({orders:db.prepare('SELECT * FROM purchase_orders ORDER BY number').all(),
-  moves:db.prepare('SELECT * FROM stock_moves ORDER BY reference_id').all(),audit:db.prepare('SELECT * FROM audit_logs ORDER BY id').all()});
+  moves:db.prepare('SELECT * FROM stock_moves ORDER BY reference_id').all(),audit:db.prepare('SELECT * FROM audit_logs ORDER BY id').all(),prices:db.prepare('SELECT * FROM ingredient_prices ORDER BY id').all()});
  return {db,ids,env,opt,send,read,snapshot,number};
 }
 test('manager approval, staff own LINE confirmation, whole receipt and readonly audit projection',async t=>{
@@ -87,4 +87,45 @@ test('approved cancellation does not add stock and retains manual confirmation',
  assert.equal((await f.send('manager','order.batch-cancel','approved')).status,200);
  const d=await (await f.read('staff')).json();assert.deepEqual(d.states,['cancelled']);assert(d.line_manual_confirmation);
  assert.equal(f.snapshot().moves.length,0);
+});
+
+test('priced receipt route requires independent price gate and manager scope, never silently drops prices',async t=>{
+ const f=fixture(t);assert.equal((await f.send('manager')).status,200);
+ const first=f.snapshot().orders[0],price={price_date:'2026-12-05',unit:'公克',unit_price_twd:'12.34'};
+ const body={action:'order.batch-receive',data:{number:f.number,expected_status:'approved',prices:{[first.id]:price}}};
+ const url='/api/order-batch/receive-priced',env={...f.env,CLOUD_NATIVE_PRICE_WRITE_GATE:'operator-released'};
+ const before=f.snapshot();
+ assert.equal((await f.send('manager',undefined,undefined,{url,body})).status,503);
+ assert.equal((await f.send('staff',undefined,undefined,{url,body,env})).status,403);
+ assert.equal((await f.send('other',undefined,undefined,{url,body,env})).status,404);
+ assert.equal((await f.send('manager',undefined,undefined,{body,env})).status,400);
+ assert.equal((await f.send('manager',undefined,undefined,{url,env,body:{...body,data:{...body.data,prices:{}}}})).status,400);
+ assert.equal((await f.send('manager',undefined,undefined,{url,env,body:{...body,action:'order.batch-cancel'}})).status,400);
+ assert.equal((await f.send('manager',undefined,undefined,{url,env,body:{...body,data:{...body.data,prices:{[randomUUID()]:price}}}})).status,400);
+ assert.equal((await f.send('manager',undefined,undefined,{url,env,body,headers:{'content-length':'99999'}})).status,413);
+ assert.equal((await f.send('manager',undefined,undefined,{url,env,raw:'x'.repeat(32769)})).status,400);
+ assert.deepEqual(f.snapshot(),before);
+ f.opt.failAt=3;
+ assert.equal((await f.send('manager',undefined,undefined,{url,env,body})).status,503);assert.deepEqual(f.snapshot(),before);
+ delete f.opt.failAt;
+ const key=randomUUID(),r=await f.send('manager',undefined,undefined,{url,env,body,key});
+ assert.equal(r.status,200);assert.deepEqual((await r.json()).result,{number:f.number,item_count:2,status:'received',price_count:1,request_id:key});
+ const done=f.snapshot();assert.equal(done.moves.length,2);assert.equal(done.prices.length,1);assert.equal(done.prices[0].price_cents,1234);
+ assert.equal(done.prices[0].reference_id,first.id);assert.equal(done.prices[0].supplier,'Vendor');
+ assert.equal((await f.send('manager',undefined,undefined,{url,env,body,key})).status,409);assert.deepEqual(f.snapshot(),done);
+});
+test('60 prices fit bounded priced route and preserve exact cents and receipt count',async t=>{
+ const f=fixture(t);for(let i=2;i<60;i++){
+  const ing=randomUUID();
+  f.db.prepare('INSERT INTO ingredients(id,sku,name,unit) VALUES(?,?,?,?)').run(ing,'sku'+i,'ingredient'+i,'公斤');
+  f.db.prepare('INSERT INTO purchase_orders(id,number,location_id,ingredient_id,supplier,qty,created_by) VALUES(?,?,?,?,?,?,?)').run(randomUUID(),f.number+'-'+String(i+1).padStart(3,'0'),f.ids.store,ing,'Vendor',1,f.ids.staff);
+ }
+ assert.equal((await f.send('manager')).status,200);
+ const prices=Object.fromEntries(f.snapshot().orders.map(o=>[o.id,{price_date:'2026-12-05',unit:'公斤',unit_price_twd:'12345.67'}]));
+ const body={action:'order.batch-receive',data:{number:f.number,expected_status:'approved',prices}};
+ assert(Buffer.byteLength(JSON.stringify(body))>2048);
+ const r=await f.send('manager',undefined,undefined,{url:'/api/order-batch/receive-priced',env:{...f.env,CLOUD_NATIVE_PRICE_WRITE_GATE:'operator-released'},body});
+ assert.equal(r.status,200);assert.equal((await r.json()).result.price_count,60);
+ const s=f.snapshot();assert.equal(s.moves.length,60);assert.equal(s.prices.length,60);
+ assert(s.prices.every(p=>p.price_cents===1234567));
 });

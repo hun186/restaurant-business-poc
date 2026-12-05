@@ -1207,7 +1207,7 @@ async function refresh(){
         if(!live())return;
         if(status.mode==='native'&&status.login_enabled===true&&status.order_write_enabled===true&&status.order_batch_write_enabled===true){
           await renderNativeOrderBatchWorkspace({pane:$('content'),api,role,signal,live,token,
-            enabled:true,rows:data.rows,notice:say,refresh,onAuthExpired:showLogin});
+            enabled:true,pricedReceiptEnabled:status.order_batch_priced_receipt_enabled===true,rows:data.rows,notice:say,refresh,onAuthExpired:showLogin});
         }else{
           const note=el('p','多品項叫貨／LINE 功能尚未正式啟用；單品項叫貨依原授權操作。');
           note.className='native-batch-unavailable';$('content').append(note);

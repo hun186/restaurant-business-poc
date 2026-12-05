@@ -7,7 +7,7 @@ const walk=n=>[n,...n.children.flatMap(walk)];
 function group(){const number='POB-'+randomUUID().replaceAll('-','').toUpperCase();
  return {mode:'native_d1',number,supplier:'菜商',location_id:randomUUID(),location_name:'測試店',states:['approved'],line_manual_confirmation:null,
  rows:[{id:randomUUID(),number:number+'-001',ingredient_id:randomUUID(),ingredient_name:'高麗菜',unit:'公斤',qty:2,status:'approved'}]};}
-async function fixture(t,enabled=true,role='staff'){
+async function fixture(t,enabled=true,role='staff',pricedReceiptEnabled=false){
  const oldDoc=global.document,oldConfirm=global.confirm,oldOpen=global.open;
  global.document={createElement:node};global.confirm=()=>true;const opened=[];global.open=(...x)=>opened.push(x);
  t.after(()=>{global.document=oldDoc;global.confirm=oldConfirm;global.open=oldOpen;});
@@ -20,7 +20,7 @@ async function fixture(t,enabled=true,role='staff'){
   if(url.startsWith('/api/order-batch?'))return data;
   calls.push({url,opts});return new Promise((resolve,reject)=>deferred.push({resolve,reject}));
  };
- await (await ui).renderNativeOrderBatchWorkspace({pane,api,role,signal:controller.signal,live:()=>alive,token:'csrf',enabled,rows:data.rows,
+ await (await ui).renderNativeOrderBatchWorkspace({pane,api,role,signal:controller.signal,live:()=>alive,token:'csrf',enabled,pricedReceiptEnabled,rows:data.rows,
   notice:(s,e)=>notices.push({s,e}),refresh:async()=>{refreshed++;},onAuthExpired:()=>{alive=false;}});
  const nodes=tag=>walk(pane).filter(n=>n.tag===tag),find=s=>nodes('button').find(n=>n.textContent?.includes(s));
  return {data,ingredient,store,calls,deferred,notices,pane,nodes,find,opened,controller,refreshed:()=>refreshed,stale:()=>{alive=false;}};
@@ -56,4 +56,30 @@ test('logout abort removes draft and stale click cannot share or write',async t=
  const area=f.nodes('textarea')[0],share=f.find('開啟 LINE'),receive=f.find('整張驗收入庫');
  assert(area.value.includes('菜商'));f.stale();f.controller.abort();assert.equal(area.value,'');
  share.handlers.click();await receive.handlers.click();assert.equal(f.opened.length,0);assert.equal(f.calls.length,0);
+});
+
+test('manager priced receipt sends exact optional prices with receipt proof; staff and disabled price gate have no price controls',async t=>{
+ for(const [role,gate] of [['staff',true],['manager',false]])await t.test(role+gate,async sub=>{
+  const f=await fixture(sub,true,role,gate);await f.find('查看廠商單').handlers.click();
+  assert.equal(f.nodes('input').filter(x=>x.type==='date').length,0);
+ });
+ const f=await fixture(t,true,'manager',true);await f.find('查看廠商單').handlers.click();
+ const nums=f.nodes('input').filter(x=>x.type==='number'),date=f.nodes('input').find(x=>x.type==='date');
+ const amount=nums.at(-1);amount.value='12.34';date.value='2026-12-05';
+ const p=f.find('整張驗收入庫').handlers.click();assert.equal(f.calls.length,1);
+ const call=f.calls[0];assert.equal(call.url,'/api/order-batch/receive-priced');
+ assert.deepEqual(JSON.parse(call.opts.body).data,{number:f.data.number,expected_status:'approved',
+  prices:{[f.data.rows[0].id]:{unit_price_twd:'12.34',unit:'公斤',price_date:'2026-12-05'}}});
+ f.deferred[0].resolve({ok:true,result:{request_id:call.opts.headers['X-Idempotency-Key'],number:f.data.number,status:'received',item_count:1,price_count:1}});
+ await p;assert.equal(f.refreshed(),1);
+});
+test('blank price stays ordinary receipt; invalid nonblank price must not fall back to stock-only',async t=>{
+ const f=await fixture(t,true,'manager',true);await f.find('查看廠商單').handlers.click();
+ const amount=f.nodes('input').filter(x=>x.type==='number').at(-1),receive=f.find('整張驗收入庫');
+ amount.value='1.234';await receive.handlers.click();assert.equal(f.calls.length,0);
+ amount.value='';const p=receive.handlers.click();assert.equal(f.calls.length,1);
+ assert.equal(f.calls[0].url,'/api/order-batch/change');
+ assert.deepEqual(JSON.parse(f.calls[0].opts.body).data,{number:f.data.number,expected_status:'approved'});
+ f.deferred[0].resolve({ok:true,result:{request_id:f.calls[0].opts.headers['X-Idempotency-Key'],number:f.data.number,status:'received',item_count:1}});
+ await p;assert.equal(f.refreshed(),1);
 });

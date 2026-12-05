@@ -1,5 +1,9 @@
 # 餐廳好管家 Project Memory
 
+> **2026-12-05｜#284 供應商分單進度**：#285 最新 HEAD `9a7ff74ac362ee9b4c747775a66507217f5e107b` Hosted 5/5 PASS、正式 Codex completed 0/0，已 Squash Merge main `d3a6551a5307ecc36cf2a6b428339334bfa720d9`；合併後 CI 待驗。#286 原 HEAD `dc5a9de7aae4bf198666d74c0e8b723a8f699b79` Hosted 5/5 PASS，現整合 #285 main、保留交易核心與測試原始 bytes，重新驗證完整 SHA pins；尚未合併或接入 HTTP，無正式寫入/部署。後續：獨立預設關閉 batch gate、Native HTTP、整單狀態、LINE UI。
+
+> **2026-12-05｜#282 已合併、#284 廠商叫貨單與 LINE 功能差異**：#282 Squash main `71272ca6187b8762e7e66c27fae87ad839e2f9c3`，合併後 Verify #47496870736 5/5 PASS。使用者要求 Cloudflare 補齊 Vercel 供應商分單／LINE。此候選增量先提供 Native 真實 D1 GET-only 供應商建議及完整廠商單（現有 order gate、角色與門市、Staff 自建單、日期有效、無進價揭露、全單完整性與稽核人工確認）；新寫入、UI、正式部署仍待後續。最新 HEAD CI/Codex 必須通過；本地 clone DNS 不可用，未跑完整本地 npm check。無正式 DB/Gate/Secrets/部署操作。
+
 > **2026-11-12 PR #172 原子密碼復原整合（新 HEAD CI/Review 待驗）**：已停用不確定原子性的 REST D1 batch 寫入，加入只供 Windows 本機 Wrangler 使用、指向既定 Production D1 remote binding 的隔離 Worker；以 Worker D1 `db.batch()` 原子更新既有 Owner 密碼、撤銷 Session、寫稽核。已補 SQLite 合成回滾／本機來源拒絕測試、文件、SHA256 closed inventory；與 main #173/#174 合併。這**不是**正式 D1 寫入、正式部署、Owner 實機 UAT，須最新 HEAD CI 與 Codex Review，不能提前放行。
 
 > **2026-11-11 Current Focus｜Native Owner password-change result confirmation (本 PR，待 Hosted CI/Codex)**：前一 #173 已 Squash Merge main `27808d3d0d2a792eb92f7176fdba7297a58ad7a2`，最新 HEAD CI 5/5 與正式 Codex Review Completed／0 findings。正式 `owner-app.js` 的密碼更新流程，從僅確認 HTTP 200 改為還需後端 `code:'OK'`（對應已存在的 `nativePasswordChangeHttp` 契約）並先檢查 authEpoch/CSRF，再清除表單與顯示成功；異常 200 一律不誤稱已完成。新增真正 handler 的合成 VM 測試涵蓋錯誤 200、成功與舊 Session 遲到回覆；同步封閉 SHA256。僅前端／離線測試，未修改 Cloudflare Worker、Schema、Production D1、Secrets、Gates 或部署。新 PR 須最新 HEAD Hosted CI／正式 Codex Review／clean Gate 方可 Merge，正式 Owner UAT 仍在 #153。

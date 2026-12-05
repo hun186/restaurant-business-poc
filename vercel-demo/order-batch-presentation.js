@@ -1,7 +1,7 @@
 'use strict';
 // Shared presentation contract, not an authorization or transport layer.
 // Native must validate the complete approved group before permitting LINE actions.
-// Callers must escape text or use textContent; no HTML, network, storage or writes.
+// Fixed-tag HTML and DOM adapters escape text; no network, storage or business writes.
 (function(root){
  const plain=v=>String(v??'').replace(/[\r\n\t]+/g,' ').trim();
  const states=Object.freeze({requested:'待主管核准',approved:'已核准，待人工發送',received:'已驗收入庫',cancelled:'已取消',mixed:'明細狀態不一致'});
@@ -43,24 +43,68 @@
   return {children,ingredient,amount,supplier,remove};
  }
  const escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function createLineHTML(ingredients){
-  const names={className:'class',maxLength:'maxlength',inputMode:'inputmode'};
-  const make=(tag,props,text='',children=[])=>{
-   const attrs=Object.entries(props).map(([k,v])=>v===true?' '+(names[k]||k):' '+(names[k]||k)+'="'+escapeText(v)+'"').join('');
-   return '<'+tag+attrs+'>'+(tag==='input'?'':escapeText(text)+children.join('')+'</'+tag+'>');
-  };
-  return renderCreateLine(ingredients,false,make).children.join('');
- }
+ const names=Object.freeze({className:'class',maxLength:'maxlength',inputMode:'inputmode'});
+ const htmlMake=(tag,props,text='',children=[])=>{
+  const attrs=Object.entries(props).map(([k,v])=>v===true?' '+(names[k]||k):' '+(names[k]||k)+'="'+escapeText(v)+'"').join('');
+  return '<'+tag+attrs+'>'+(tag==='input'?'':escapeText(text)+children.join('')+'</'+tag+'>');
+ };
+ const domMake=doc=>(tag,props,text='',children=[])=>{
+  const node=doc.createElement(tag);Object.assign(node,props);
+  if(text!=='')node.textContent=text;
+  if(children.length)node.append(...children);
+  return node;
+ };
+ function createLineHTML(ingredients){return renderCreateLine(ingredients,false,htmlMake).children.join('');}
  function createLineDOM(doc,ingredients){
-  const make=(tag,props,text='',children=[])=>{
-   const node=doc.createElement(tag);Object.assign(node,props);
-   if(text!=='')node.textContent=text;
-   if(children.length)node.append(...children);
-   return node;
-  };
-  const line=renderCreateLine(ingredients,true,make);
+  const make=domMake(doc),line=renderCreateLine(ingredients,true,make);
   const box=make('div',{className:'native-batch-line'},'',line.children);
   return {box,ingredient:line.ingredient,amount:line.amount,supplier:line.supplier,remove:line.remove};
  }
- root.OrderBatchPresentation=Object.freeze({lineText,detailModel,createForm,ingredientLabel,createLineHTML,createLineDOM});
+ // Form layout and fixed controls are shared; callers own the dialog lifecycle.
+ function renderCreateForm(locations,native,make){
+  const f=createForm;
+  const store=make('select',native?{}:{id:'batch-location',required:true},'',
+   [...(native?[make('option',{value:''},f.chooseStore)]:[]),...locations.map(l=>make('option',{value:String(l.id)},String(l.name??'')))]);
+  const linePane=make('div',native?{className:'native-batch-lines'}:{id:'batch-lines'});
+  const add=make('button',{type:'button',className:native?'native-batch-secondary':'btn ghost',...(native?{}:{id:'batch-add'})},f.add);
+  const suggest=make('button',{type:'button',className:native?'native-batch-secondary':'btn ghost',...(native?{}:{id:'batch-suggest'})},f.suggest);
+  const cancel=make('button',{type:'button',className:native?'native-batch-secondary':'btn',...(native?{}:{'data-close-batch':true})},f.cancel);
+  const submit=make('button',{type:'submit',className:native?'native-batch-primary':'btn primary',...(native?{}:{id:'batch-submit'})},f.submit);
+  const tools=make('div',{className:native?'native-batch-actions':'form-actions'},'',[add,suggest]);
+  const actions=make('div',{className:native?'native-batch-actions native-batch-footer':'form-actions'},'',[cancel,submit]);
+  const form=make('form',native?{}:{id:'batch-form'},'',[make('label',{},f.store,[store]),linePane,tools,actions]);
+  const hint=make('p',{},f.hint+' 每批最多 '+f.maxLines+' 項。');
+  return {form,store,linePane,add,suggest,cancel,submit,hint};
+ }
+ function createFormHTML(locations){
+  const c=renderCreateForm(locations,false,htmlMake);
+  return htmlMake('div',{className:'modal',role:'dialog','aria-modal':'true','aria-label':'建立多品項叫貨'},'',[htmlMake('h2',{},createForm.title),c.hint,c.form]);
+ }
+ function createFormDOM(doc,locations){return renderCreateForm(locations,true,domMake(doc));}
+ // Same table and optional receiving-price controls in both adapters.
+ // Capability and approved-state decisions MUST precede calling the renderer.
+ function renderDetailTable(data,priced,native,today,make){
+  const model=detailModel(data,priced),priceFields=[];
+  const head=make('thead',{},'',[make('tr',{},'',model.headers.map(h=>make('th',{scope:'col'},h)))]);
+  const body=make('tbody',{},'',model.rows.map((r,i)=>{
+   const cells=r.cells.map(v=>make('td',{},v));
+   if(priced===true){
+    const amount=make('input',{type:'number',min:'0.01',step:'0.01',inputMode:'decimal',
+     ...(native?{max:'1000000000'}:{'data-batch-price':String(r.id)}),placeholder:'不填則不新增歷史進價'});
+    const unit=make('input',{type:'text',maxLength:20,value:String(r.unit??''),...(native?{}:{'data-batch-unit':String(r.id),required:true})});
+    const date=make('input',{type:'date',value:today,...(native?{}:{'data-batch-date':String(r.id)})});
+    cells.push(make('td',native?{className:'native-batch-price-cell'}:{},'',
+     [make('label',{},'單價（元）',[amount]),make('label',{},'計價單位',[unit]),make('label',{},'生效日期',[date])]));
+    priceFields.push({row:data.rows[i],amount,unit,date});
+   }
+   return make('tr',{},'',cells);
+  }));
+  return {table:make('table',{},'',[head,body]),priceFields};
+ }
+ function detailTableHTML(data,priced,today){return renderDetailTable(data,priced,false,today,htmlMake).table;}
+ function detailTableDOM(doc,data,priced,today){
+  const make=domMake(doc),r=renderDetailTable(data,priced,true,today,make);
+  return {frame:make('div',{className:'native-batch-table-wrap'},'',[r.table]),priceFields:r.priceFields};
+ }
+ root.OrderBatchPresentation=Object.freeze({lineText,detailModel,createForm,ingredientLabel,createLineHTML,createLineDOM,createFormHTML,createFormDOM,detailTableHTML,detailTableDOM});
 })(globalThis);

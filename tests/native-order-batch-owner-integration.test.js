@@ -38,7 +38,7 @@ test('batch toolbar and native modal presentation preserve data isolation and li
  const app=read('vercel-demo/owner-app.js'),css=read('vercel-demo/owner-app.css'),ui=read('vercel-demo/native-order-batch-workspace-ui.mjs');
  assert(ui.includes("el('dialog')"));assert(ui.includes('modal.dialog.showModal()'));assert(ui.includes('if(old.dialog.open)old.dialog.close()'));
  assert(ui.includes("modal.dialog.addEventListener('cancel'"));assert(ui.includes("pane.prepend(panel)"));
- assert(ui.includes("el('table')"));assert(ui.includes("priceRows.set(r.id,cell)"));
+ assert(ui.includes("presentation.detailTableDOM(document,data,priced"));assert(ui.includes("for(const {amount,unit,date} of priceFields)"));
  assert(app.includes('wrapper.setBatchOpen'));assert(app.includes('pageNativeEntries(shown,page,pageSize)'));
  assert(css.includes('.native-batch-modal::backdrop'));assert(css.includes('.native-batch-table-wrap{overflow-x:auto'));
 });

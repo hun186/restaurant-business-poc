@@ -110,6 +110,8 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
 export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "cloudflare/native-order-batch-lifecycle-http.mjs":"554b1e5e73d2f2bc99476fde9975bd7e72fccb1c8ff023623ee45696c1574c26",
   "tests/cloudflare-native-order-batch-lifecycle-http.test.js":"c2f020117e5c81e955205de4ab54255035512e2ced93185989e443188640d111",
+  "cloudflare/native-order-batch-create-http.mjs":"2f2681ba00f4153bd739afd600c5f822eeccacc1a2655e6ccfaba65d854a5222",
+  "tests/cloudflare-native-order-batch-create-http.test.js":"5cd83663e92000426d768123a89bb85d6ef43ff81fcb65bf8d16ea1e626dc81c",
   "cloudflare/native-order-batch-lifecycle-internal.mjs":"efb763f75af2fc6a4407f72035902a1188a645a5ee8649a5360dc31f1f7d3f40",
   "tests/cloudflare-native-order-batch-lifecycle-internal.test.js":"ece74550d853f23cd5aaed1e33a7b62e6be427841f76f00ff3809375e75e1dcb",
   "cloudflare/native-order-batch-create-internal.mjs":"fc8a67ec0e206c65e2333dbb7241beb04b3d264a8b72d766b71bccc84989fe96",
@@ -427,7 +429,7 @@ export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "cloudflare/migrations/0002_login_attempts_window_indexes.sql":"d97cec3593c69e60614554f95d36a7cfa14bf509f8e7c5961bcdc59550d12592",
   "cloudflare/pbkdf2-local-probe-worker.mjs":"b6a5f61d552def61ab39b968c6cad5f9441c44718992ceb03915295cadbabc84",
   "cloudflare/pbkdf2-local-probe.mjs":"cd363b2ac17a184b0f2a0660899f3aaaa6a546ed9f50178c5304041e06c7469a",
-  "cloudflare/worker.mjs":"71db521001802229889a6cd7dc3fbbe44088aa8b117a2cc7b185a24fe7400c2c",
+  "cloudflare/worker.mjs":"873a66ae7344043f390699471fdcd4234a8e32686ef5389cdce2fe3aafb4bbbe",
   "cloudflare/wrangler.d1.example.jsonc":"b6db7434a57a81a31d7700c9e93560da301655aba2a41af127d11f994e0aa06b",
   "cloudflare/wrangler.preview-migrations.example.jsonc":"3e4a8feb7459c9bcfa08a2a36f8d7b4e45bac1a1dbbfe020bf8466b22d2b2f67",
   "db/backup.sql":"2823994610ca8373e11d342358392144532f1414570ad5fdbc95b470891d53ce",

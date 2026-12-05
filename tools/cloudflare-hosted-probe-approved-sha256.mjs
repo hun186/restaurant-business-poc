@@ -108,6 +108,7 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
 // graph; the preflight enforces closed inventories for every listed directory.
 // Never auto-regenerate hashes in CI. Update after human review only.
 export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
+  "tests/order-batch-three-version-parity.test.js":"86c747f76aaac121671dc3e7d198b64a20b501a24edf947477dd566df9ec9f66",
   "vercel-demo/native-order-batch-workspace-ui.mjs":"fc694760a685ffc2fb622f434bf02ccd3d327118ad625b00910c7df5d4f2792e",
   "tests/native-order-batch-workspace-ui.test.js":"14885636aa9031af632481a52a8870ec3764d66b2fbfa0344e66bfaa4a97be18",
   "tests/native-order-batch-owner-integration.test.js":"ce74d557cf618313c7f555828b35b652ee9858975f63a9cdd91624155006eaa0",

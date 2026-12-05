@@ -114,3 +114,28 @@ table{border-collapse:collapse;width:100%;min-width:590px;text-align:left}th,td{
 .native-batch-browse label{display:grid;gap:4px;max-width:100%;min-width:0}
 .native-batch-unavailable{color:#5d7180}
 @media(max-width:760px){.native-batch-line{grid-template-columns:minmax(0,1fr);align-items:stretch}.native-batch-browse{display:grid}.native-batch-detail button,.native-batch-browse button{max-width:100%}}
+
+/* Vercel-style task-focused Native batch order dialogs; no overlay when closed. */
+.native-order-batch-workspace{justify-content:space-between;margin:0 0 16px;gap:12px}
+.native-batch-modal{width:min(940px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line);border-radius:15px;padding:24px;box-shadow:0 20px 70px #052a3740;color:var(--ink);background:#fff}
+.native-batch-modal::backdrop{background:#102f4380}
+.native-batch-modal h2{font-size:22px;margin:0 0 12px}
+.native-batch-modal h4{overflow-wrap:anywhere}
+.native-batch-modal-body{display:grid;gap:12px}
+.native-batch-message:empty{display:none}
+.native-batch-message{padding:10px;background:#edf7f4;color:#176b58;border-radius:8px;margin:0 0 12px}
+.native-batch-message.error{background:#fff0ed;color:#a73828}
+.native-batch-modal-body>p{margin:0;color:var(--muted)}
+.native-batch-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.native-batch-footer{justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px}
+.panel button.native-batch-secondary{background:white;color:var(--ink);border-color:#dce5e9}
+.panel button.native-batch-primary{background:var(--teal);color:#fff;font-weight:700}
+.panel button.native-batch-primary:disabled,.panel button.native-batch-secondary:disabled{opacity:.55;cursor:not-allowed}
+.native-batch-modal textarea{width:100%;min-height:150px;resize:vertical}
+.native-batch-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px}
+.native-batch-modal table{min-width:490px}
+.native-batch-price-cell{display:grid;gap:6px;min-width:185px}
+.native-batch-price-cell label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
+.native-batch-price-cell input{width:100%}
+.native-batch-browse{margin:0;gap:8px}
+@media(max-width:760px){.native-batch-modal{width:calc(100% - 20px);max-height:calc(100dvh - 20px);padding:16px}.native-batch-modal h2{font-size:19px}.native-batch-actions button{flex:1 1 auto;white-space:normal}.native-batch-browse{width:100%}.native-batch-browse label{width:100%}.native-batch-modal .native-batch-line label{width:100%}}

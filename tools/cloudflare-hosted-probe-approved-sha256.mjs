@@ -109,9 +109,9 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
 // Never auto-regenerate hashes in CI. Update after human review only.
 export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "tests/order-batch-three-version-parity.test.js":"86e317358ab1103a61d465f3620dd0b7b8210b410c981bc0d07f91200979ec58",
-  "vercel-demo/native-order-batch-workspace-ui.mjs":"fc694760a685ffc2fb622f434bf02ccd3d327118ad625b00910c7df5d4f2792e",
-  "tests/native-order-batch-workspace-ui.test.js":"14885636aa9031af632481a52a8870ec3764d66b2fbfa0344e66bfaa4a97be18",
-  "tests/native-order-batch-owner-integration.test.js":"ce74d557cf618313c7f555828b35b652ee9858975f63a9cdd91624155006eaa0",
+  "vercel-demo/native-order-batch-workspace-ui.mjs":"7e1c7c8e9445400a8230ce927e1f83010c2b70f08105b044a0a90dbd20118bad",
+  "tests/native-order-batch-workspace-ui.test.js":"c8b04685cd7627ed0f84af4000b82561b85ae6296709593b5d3df240a6038128",
+  "tests/native-order-batch-owner-integration.test.js":"da543c8572efc0b7c41af7fb3eb306fd2806936296307131c58d28cf31d23e44",
   "cloudflare/native-order-batch-lifecycle-http.mjs":"45c14cf1ea0f9d61358b014572ef7f768170c38ed69994ff39baaf9f35e67ab2",
   "tests/cloudflare-native-order-batch-lifecycle-http.test.js":"7463a368d762eeb6dc160d2683702949216ea715bae759b38ebf5475bf2b757d",
   "cloudflare/native-order-batch-create-http.mjs":"79f62aeda5667fe054cdfead8edb016ae3720eb487b14c131b7870042e5abefb",
@@ -268,8 +268,8 @@ export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "cloudflare/access-task-status-write.mjs":"99e35093756eaaf8a130c0edf57e712d3b6001b81a474f5fe40c64dabef00a3f",
   "tests/cloudflare-staging-access-preview-ui.test.js":"eebb492804fc844eea3a08f622357228af7060a94579f267166888456fd5fef6",
   "vercel-demo/owner-app.html":"26d1292cf39b84b5e305133b643662b04a7061d48e453857e446d96d0776c93d",
-  "vercel-demo/owner-app.css":"70837a8c5cdbf11dd60ada5115b45abe23c7c515d1b744b2572ff5ba03d42260",
-  "vercel-demo/owner-app.js":"6a681e94bf46073b1b69a7637b6531f1899b721a1fe623d4c4af90043b06d86f",
+  "vercel-demo/owner-app.css":"23b2b8b5e2683d3d09dca3ea931a65f24a79253c38297163ef42138e21096c77",
+  "vercel-demo/owner-app.js":"73bbd9e042b96a644ceb458237b0e16c9f579d5249cb6284fb7a1e2c6581c8e2",
   "vercel-demo/staging-access-preview.js":"49ffe225114e50bd0f3217684ca8c45dd5c53ae0b7557c45a46bdec1f672171c",
   "vercel-demo/staging-access-preview.css":"39323fe4a1a7d4a5c0b9473797a7c3b4abc9ad77f1856d65e376230f03a4f219",
   "vercel-demo/staging-access-preview.html":"625a1e29867f804e8fc0b4c5b80b92a760242b587fa415ae7e1f62f60f0ef05a",

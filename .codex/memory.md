@@ -1,5 +1,7 @@
 # 餐廳好管家 Project Memory
 
+> **2026-12-05｜#294 UI/UX 統一**：#284 9 PR (#285–#293) 全部合併，main `d2dc95d5151179c53fc03be0da7b9d29ba2c1a5e` Hosted #47519688983 5/5；使用者實際回報 batch / priced receipt / price capability true，能看到功能，但偏好 Vercel 操作。新工作 #294 第一階段 Native toolbar/modal/table/row actions，保留原 API/權限/CSRF/Idempotency/receipt、歷史 POB 查詢與單品項；下一階段共用呈現元件。候選需 Hosted CI、正式 Codex、browser UAT；不操作正式部署/Gate/D1。#284 仍需既有現場證據。
+
 > **2026-12-05｜#284 工作台已合併**：#290 exact HEAD `0f4a01a5e8239d5fad6a9f70a1557fc5bc4d804c` CI 5/5、正式 Codex clean、Squash Merge main `93ee8cd7ca103b4afce4992535e42640a05d306f`；整合 Native 多品項、LINE 與 default-off capability，未部署/啟用。#291 原整合 HEAD `f8f2a9a2659370de3be95b349a9703bf5e8d0ae2` Hosted 5/5，現再整合 #290 main、精確 pins；#292 stacked HTTP 5/5，待合併前置與最新 HEAD 重新驗收。逐品項價格 UI、正式 UAT 待完成。
 
 > **2026-12-05｜#284 進價交易與工作台**：#289 exact HEAD `7fe2338d6b7bc4a5f02c993f16f43dcd7d6dcc42` Hosted 5/5、正式 Codex clean、已 Squash Merge `edfef86b5d22421f31a54b93ad9e2a6ddb44254a`，post-merge #47510484449 5/5 PASS。#290 修正 status exact contract、已 retarget main，待最新 CI/Review。#291 原 HEAD `b21a324267db47b03c7b8befe563bb52c7168383` Hosted 5/5 PASS，整合 #289 main 與 pins，進價仍 internal opt-in default false。後續 HTTP/界面需既有價格 gate，無正式資料異動或部署。

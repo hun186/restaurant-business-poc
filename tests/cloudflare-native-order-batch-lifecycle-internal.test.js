@@ -31,8 +31,8 @@ function fixture(t){
    try{const results=steps.map((s,i)=>{if(opt.failAt===i)throw Error('injected');return {meta:s.run()};});db.exec('COMMIT');return opt.badReceipt?[]:results;}
    catch(e){db.exec('ROLLBACK');throw e;}
   }};
- const change=async(action,expected_status,who=manager,key=randomUUID())=>(await api).changeNativeOrderBatchInternal(adapter,principals[who],{action,data:{number,expected_status}},key);
- const snap=()=>({orders:db.prepare('SELECT * FROM purchase_orders ORDER BY number').all(),moves:db.prepare('SELECT * FROM stock_moves ORDER BY reference_id').all(),audit:db.prepare('SELECT * FROM audit_logs ORDER BY id').all()});
+ const change=async(action,expected_status,who=manager,key=randomUUID(),prices,allowed=false)=>(await api).changeNativeOrderBatchInternal(adapter,principals[who],{action,data:{number,expected_status,...(prices===undefined?{}:{prices})}},key,allowed);
+ const snap=()=>({orders:db.prepare('SELECT * FROM purchase_orders ORDER BY number').all(),moves:db.prepare('SELECT * FROM stock_moves ORDER BY reference_id').all(),audit:db.prepare('SELECT * FROM audit_logs ORDER BY id').all(),prices:db.prepare('SELECT * FROM ingredient_prices ORDER BY id').all()});
  return {db,loc,other,manager,staff,outsider,ids,number,opt,change,snap,principals};
 }
 test('approve, manual LINE confirmation and receive whole group with exactly one stock movement per item',async t=>{
@@ -78,4 +78,39 @@ test('duplicate request and unknown receipt never duplicate stock',async t=>{
  f.opt.badReceipt=true;await assert.rejects(()=>f.change('order.batch-receive','approved',f.manager,key),/UNCERTAIN_NO_RETRY/);
  const s=f.snap();assert.equal(s.moves.length,2);f.opt.badReceipt=false;
  await assert.rejects(()=>f.change('order.batch-receive','approved',f.manager,key));assert.deepEqual(f.snap(),s);
+});
+
+test('optional per-line prices are appended atomically only with explicit authorization',async t=>{
+ const f=fixture(t);await f.change('order.batch-approve','requested');const before=f.snap();
+ const price={price_date:'2026-12-05',unit:'公克',unit_price_twd:'12.34'},prices={[f.ids[0]]:price};
+ await assert.rejects(()=>f.change('order.batch-receive','approved',f.manager,randomUUID(),prices),/INVALID/);
+ assert.deepEqual(f.snap(),before);
+ const result=await f.change('order.batch-receive','approved',f.manager,randomUUID(),prices,true);
+ assert.equal(result.price_count,1);const s=f.snap();assert.equal(s.moves.length,2);assert.equal(s.prices.length,1);
+ const p=s.prices[0];assert.equal(p.price_cents,1234);assert.equal(p.unit,'公克');assert.equal(p.source,'receiving');
+ assert.equal(p.reference_id,f.ids[0]);assert.equal(p.supplier,'Vendor');assert.equal(p.location_id,f.loc);assert.equal(p.created_by,f.manager);
+ assert.equal(s.audit.filter(a=>a.action==='price.receiving'&&a.entity_id===p.id).length,1);
+ await assert.rejects(()=>f.change('order.batch-receive','approved',f.manager,randomUUID(),prices,true));assert.deepEqual(f.snap(),s);
+});
+test('bad price amount, unit, date, foreign row and extra keys reject whole receipt',async t=>{
+ const f=fixture(t);await f.change('order.batch-approve','requested');const before=f.snap();
+ const p={price_date:'2026-12-05',unit:'公斤',unit_price_twd:'12.34'};
+ for(const prices of [{[randomUUID()]:p},...[
+  {...p,unit_price_twd:'0'},{...p,unit_price_twd:'1e3'},{...p,unit_price_twd:'1.234'},
+  {...p,unit:'毫升'},{...p,price_date:'2026-02-30'},{...p,supplier:'other'}
+ ].map(x=>({[f.ids[0]]:x}))]){
+  await assert.rejects(()=>f.change('order.batch-receive','approved',f.manager,randomUUID(),prices,true),/INVALID/);
+  assert.deepEqual(f.snap(),before);
+ }
+});
+test('priced receipt rolls back every statement and catalog unit race',async t=>{
+ for(const kind of [0,1,2,3,4,5,'unit','grant'])await t.test(String(kind),async sub=>{
+  const f=fixture(sub);await f.change('order.batch-approve','requested');const before=f.snap();
+  const p={price_date:'2026-12-05',unit:'公斤',unit_price_twd:'25'};
+  if(typeof kind==='number')f.opt.failAt=kind;
+  if(kind==='unit')f.opt.before=()=>f.db.exec("UPDATE ingredients SET unit='公升'");
+  if(kind==='grant')f.opt.before=()=>f.db.prepare('DELETE FROM user_locations WHERE user_id=?').run(f.manager);
+  await assert.rejects(()=>f.change('order.batch-receive','approved',f.manager,randomUUID(),{[f.ids[0]]:p},true));
+  assert.deepEqual(f.snap(),before);
+ });
 });

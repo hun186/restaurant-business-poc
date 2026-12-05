@@ -1,5 +1,7 @@
 # 餐廳好管家 Project Memory
 
+> **2026-12-06｜#294 三版叫貨 UI/UX 原始碼交付完成**：#295–#300 全部正式合併，各 exact HEAD Hosted CI 5/5、Codex Code Review Completed clean。功能候選正式 main `ebc4da7927171b9fb859a8f49ee61e2cd3835c9a`，tree `edbef3ee63bc65e08d1e625e7c754916dfe2eb8d` 同 #300 候選；合併後 Verify #47541107840 5/5，Ubuntu/Node24 1500/1500、0 fail/skip。Local/Demo 共用 escaped HTML adapter，Native DOM adapter，共用叫貨表單、明細/逐列進價、LINE 草稿與 `order-batch-shared.css`；平台原有 modal lifecycle/權限/CSRF/idempotency/receipt/transport 保留。先前隔離 Chromium component probe 18/18 PASS，非完整頁面或正式環境 UAT。停止擴增 #294 UI 重構，#294/#284 仍 OPEN 待 Active Worker 版本、備份回復、PC/mobile/角色及隔離 D1 現場驗收與獨立發布授權。使用者曾回報 capability true，但非新版本部署證據；不自行變更 Gate、部署、寫 D1、發 LINE。
+
 > **2026-12-05｜#294 UI/UX 統一**：#284 9 PR (#285–#293) 全部合併，main `d2dc95d5151179c53fc03be0da7b9d29ba2c1a5e` Hosted #47519688983 5/5；使用者實際回報 batch / priced receipt / price capability true，能看到功能，但偏好 Vercel 操作。新工作 #294 第一階段 Native toolbar/modal/table/row actions，保留原 API/權限/CSRF/Idempotency/receipt、歷史 POB 查詢與單品項；下一階段共用呈現元件。候選需 Hosted CI、正式 Codex、browser UAT；不操作正式部署/Gate/D1。#284 仍需既有現場證據。
 
 > **2026-12-05｜#284 工作台已合併**：#290 exact HEAD `0f4a01a5e8239d5fad6a9f70a1557fc5bc4d804c` CI 5/5、正式 Codex clean、Squash Merge main `93ee8cd7ca103b4afce4992535e42640a05d306f`；整合 Native 多品項、LINE 與 default-off capability，未部署/啟用。#291 原整合 HEAD `f8f2a9a2659370de3be95b349a9703bf5e8d0ae2` Hosted 5/5，現再整合 #290 main、精確 pins；#292 stacked HTTP 5/5，待合併前置與最新 HEAD 重新驗收。逐品項價格 UI、正式 UAT 待完成。

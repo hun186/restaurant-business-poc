@@ -1,5 +1,7 @@
 # Backlog
 
+> **2026-12-06｜#294/#284 後續交付（程式完成，現場待驗）**：#295–#300 已合併；功能 main `ebc4da7927171b9fb859a8f49ee61e2cd3835c9a`、Main Verify #47541107840 5/5 PASS。後續不再拆 UI 小 PR；依 `docs/Cloudflare-Native-Order-Batch-Release-Handoff.md` 完成版本/備份/回復核對、隔離 D1 及三版完整 PC/mobile UAT，證明操作一致性及 Native 安全契約。正式部署、Gate 變更、真實 D1 寫入另需明確授權。既有 #34/#46/#31 限制保留；不將 CI 或元件測試視為現場結案。
+
 > **2026-11-20 #212/#176 D1 Stock-v4 versioned migration ledger fix (PR pending)**: Existing v4 encrypted operational backup verifier from #239 expected 2 D1 migration records, but a correctly versioned 0004 migration adds a third record. This fixes offline v4 acceptance to require **exact** id=3/name=0004_stock_move_kinds.sql (while retaining cloud_schema_contract=3 and unchanged v3 2-record legacy), checks byte-identical v4 SQL in isolated non-active opt-in candidate folder against Local/D1 proposals, and rejects v4 markers without migration receipt / v3 claiming v4 / forged ledger. Synthetic full-history conservation, rollback and AES archive tests. Does NOT place SQL in active cloudflare/migrations, run migrations, touch Production D1, Gate/Secret, or deploy. Operator D1 restore/remote transaction verification and release authorization still separate.
 
 

@@ -99,6 +99,7 @@ test('LINE draft builds Chinese per-supplier text without performing a network s
  cmd(f,'order.batch-approve',{number:num});
  const data=details(f.db,f.owner,num,scope);
  const ctx=vm.createContext({window:{},console});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','order-batch-presentation.js'),'utf8'),ctx);
  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','order-batch-ui.js'),'utf8'),ctx);
  const text=ctx.window.OrderBatchUI.lineText(data);
  assert.match(text,/家樂肉商 您好/);
@@ -231,7 +232,8 @@ test('late vendor detail and late form bootstrap cannot reopen a signed-out user
    const window={};
    const api=url=>(fn==='preview'||url.includes('entity=purchase_supplier_suggestions'))?new Promise(resolve=>{deliver=resolve;}):Promise.resolve({rows:[]});
    const ctx=vm.createContext({window,S,document,api,toast:()=>{},console});
-   vm.runInContext(source,ctx);
+   vm.runInContext(fs.readFileSync(path.join(__dirname,'..',dir,'order-batch-presentation.js'),'utf8'),ctx);
+  vm.runInContext(source,ctx);
    const task=fn==='preview'?window.OrderBatchUI.preview('POB-'+'A'.repeat(32)):window.OrderBatchUI.start();
    S.me=null;S.authEpoch++;
    if(fn==='preview')deliver({states:['approved'],number:'POB-'+'A'.repeat(32),rows:[],supplier:'PREVIOUS_USER_VENDOR'});
@@ -269,6 +271,7 @@ test('store selection changed while stock request in flight discards old repleni
    url.includes('entity=locations')?[{id:'l1',name:'甲店',active:1},{id:'l2',name:'乙店',active:1}]:
    url.includes('entity=ingredients')?[{id:'i1',name:'豬肉',unit:'公斤',active:1}]:[]});
   const notes=[],window={},ctx=vm.createContext({document,window,api,S,console,toast:x=>notes.push(x)});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..',dir,'order-batch-presentation.js'),'utf8'),ctx);
   vm.runInContext(script,ctx);
   await window.OrderBatchUI.start();
   assert.equal(rows.length,1);
@@ -390,6 +393,7 @@ test('invalid browser numeric value is rejected BEFORE an empty price is treated
      states:['approved'],line_manual_confirmation:null};
     requests.push({path,method,body});return {ok:true};
    }});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..',dir,'order-batch-presentation.js'),'utf8'),ctx);
   vm.runInContext(source,ctx,{filename:dir+'/order-batch-ui.js'});
   await window.OrderBatchUI.preview('POB-'+'A'.repeat(32));
   assert.equal(actions.length,1);

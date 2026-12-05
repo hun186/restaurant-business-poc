@@ -56,6 +56,7 @@ test('batch create stays single-flight under rapid repeat submissions; failed re
    refresh:async()=>{refreshCount++;throw Error('temporary list refresh failure');},
    console
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..',dir,'order-batch-presentation.js'),'utf8'),context);
   vm.runInContext(source,context,{filename:dir+'/order-batch-ui.js'});
   await context.window.OrderBatchUI.start();
   assert.equal(lines.length,1);
@@ -150,6 +151,7 @@ test('older batch create cannot erase or alter a newer modal after cancel/reopen
   };
   const ctx=vm.createContext({window:{},document,S,api,console,
    toast:v=>notices.push(v),refresh:async()=>{}});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..',dir,'order-batch-presentation.js'),'utf8'),ctx);
   vm.runInContext(source,ctx,{filename:dir+'/order-batch-ui.js'});
   const open=async(qty,supplier)=>{
    await ctx.window.OrderBatchUI.start();

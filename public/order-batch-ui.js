@@ -3,13 +3,8 @@
 // User verifies supplier/contact in LINE and performs the final Send action.
 window.OrderBatchUI=(()=>{
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const plain=v=>String(v??'').replace(/[\r\n\t]+/g,' ').trim();
- const lineText=data=>{
-  const lines=[plain(data.supplier)+' 您好，今日叫貨如下：','單號：'+plain(data.number),'門市：'+plain(data.location_name),''];
-  data.rows.forEach((r,i)=>lines.push(String(i+1)+'. '+plain(r.ingredient_name)+'：'+r.qty+' '+plain(r.unit)));
-  lines.push('','麻煩確認品項與數量，謝謝！','請確認後依約定時段送貨。');
-  return lines.join('\n');
- };
+ const presentation=globalThis.OrderBatchPresentation;
+ const lineText=data=>presentation.lineText(data);
  const modal=()=>document.querySelector('#modal-root');
  // The shared modal is also used by legacy forms in app.js. Claim a ticket on
  // the DOM root so ALL modal entry points invalidate stale async opening GETs.
@@ -133,14 +128,14 @@ window.OrderBatchUI=(()=>{
   const data=await api('/api/order-batch?number='+encodeURIComponent(number));
   if(!active(epoch,userId)||!latestOpen(generation))return;
   const state=data.states.length===1?data.states[0]:'mixed';
-  const status={requested:'待主管核准',approved:'已核准，待人工發送',received:'已驗收入庫',cancelled:'已取消',mixed:'明細狀態不一致'}[state]||state;
+  const status=presentation.detailModel(data).status;
   const message=lineText(data);
   const sent=data.line_manual_confirmation;
-  const approved=state==='approved',manager=can('manager');
+  const approved=state==='approved',manager=can('manager'),model=presentation.detailModel(data,manager&&approved);
   const node=show('<div class="modal order-batch-modal" role="dialog" aria-modal="true" aria-label="廠商叫貨單">'+
    '<h2>廠商叫貨單預覽</h2><p><strong>'+safe(data.number)+'</strong> · '+safe(status)+' · '+safe(data.supplier)+'</p>'+
-   '<table><thead><tr><th>食材</th><th>數量</th><th>單位</th><th>狀態</th>'+((manager&&approved)?'<th>此次進價（選填）</th>':'')+'</tr></thead><tbody>'+
-   data.rows.map(r=>'<tr><td>'+safe(r.ingredient_name)+'</td><td>'+safe(r.qty)+'</td><td>'+safe(r.unit)+'</td><td>'+safe(r.status)+'</td>'+
+   '<table><thead><tr>'+model.headers.map(h=>'<th scope="col">'+safe(h)+'</th>').join('')+'</tr></thead><tbody>'+
+   model.rows.map(r=>'<tr>'+r.cells.map(v=>'<td>'+safe(v)+'</td>').join('')+
     ((manager&&approved)?'<td><label>單價（元）<input type="number" min="0.01" step="0.01" inputmode="decimal" data-batch-price="'+safe(r.id)+'" placeholder="不填則不新增歷史進價"></label>'+
      '<label>進價單位<input type="text" data-batch-unit="'+safe(r.id)+'" maxlength="20" value="'+safe(r.unit)+'" required></label>'+
      '<label>生效日期<input type="date" data-batch-date="'+safe(r.id)+'" value="'+safe(new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}))+'"></label></td>':'')+'</tr>').join('')+'</tbody></table>'+

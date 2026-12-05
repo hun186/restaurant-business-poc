@@ -37,7 +37,6 @@ window.OrderBatchUI=(()=>{
   // Guard all asynchronous work on this form against the reused #modal-root.
   const form=node.querySelector('#batch-form');
   const ownsModal=()=>active(epoch,userId)&&!node.hidden&&node.querySelector('#batch-form')===form;
-  const options=ingredients.map(i=>'<option value="'+safe(i.id)+'">'+safe(presentation.ingredientLabel(i))+'</option>').join('');
   let supplierEdited=new WeakSet();
   // Guard against double clicks, keyboard submits and concurrent submit events.
   // A successful request stays locked even if a subsequent refresh fails.
@@ -45,10 +44,7 @@ window.OrderBatchUI=(()=>{
   const add=()=>{
    if(node.querySelectorAll('.batch-line').length>=fields.maxLines){toast('每次最多 '+fields.maxLines+' 種食材');return;}
    const row=document.createElement('div');row.className='batch-line';
-   row.innerHTML='<label>'+safe(fields.ingredient)+'<select class="batch-ingredient" required><option value="">'+safe(fields.chooseIngredient)+'</option>'+options+'</select></label>'+
-    '<label>'+safe(fields.quantity)+'<input class="batch-qty" type="number" min="0.000001" step="any" required placeholder="'+safe(fields.quantityPlaceholder)+'"></label>'+
-    '<label>'+safe(fields.supplier)+'<input class="batch-supplier" maxlength="'+fields.supplierMaxLength+'" required placeholder="'+safe(fields.supplierPlaceholder)+'"></label>'+
-    '<button type="button" class="btn ghost batch-remove">'+safe(fields.remove)+'</button>';
+   row.innerHTML=presentation.createLineHTML(ingredients);
    row.querySelector('.batch-remove').onclick=()=>row.remove();
    row.querySelector('.batch-supplier').addEventListener('input',()=>supplierEdited.add(row));
    node.querySelector('#batch-lines').appendChild(row);

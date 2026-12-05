@@ -26,5 +26,41 @@
   submit:'依供應商產生叫貨單',submitting:'叫貨單建立中…',maxLines:60,supplierMaxLength:120
  });
  const ingredientLabel=r=>String(r.name??'')+'（'+String(r.unit??'')+'）';
- root.OrderBatchPresentation=Object.freeze({lineText,detailModel,createForm,ingredientLabel});
+ // One actual field component with two presentation adapters. Only fixed tags
+ // and property names below are emitted; no caller-provided markup or handlers.
+ // Quantity policy remains chosen by the runtime, never by a response payload.
+ function renderCreateLine(ingredients,native,make){
+  const f=createForm;
+  const ingredient=make('select',{className:'batch-ingredient',...(native?{}:{required:true})},'',
+   [make('option',{value:''},f.chooseIngredient),...ingredients.map(i=>make('option',{value:String(i.id)},ingredientLabel(i)))]);
+  const amount=make('input',{className:'batch-qty',type:'number',
+   ...(native?{min:'0.001',max:'1000000',step:'0.001',inputMode:'decimal'}:{min:'0.000001',step:'any',required:true}),
+   placeholder:f.quantityPlaceholder});
+  const supplier=make('input',{className:'batch-supplier',type:'text',maxLength:f.supplierMaxLength,
+   ...(native?{}:{required:true}),placeholder:f.supplierPlaceholder});
+  const remove=make('button',{type:'button',className:native?'native-batch-secondary':'btn ghost batch-remove'},f.remove);
+  const children=[make('label',{},f.ingredient,[ingredient]),make('label',{},f.quantity,[amount]),make('label',{},f.supplier,[supplier]),remove];
+  return {children,ingredient,amount,supplier,remove};
+ }
+ const escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function createLineHTML(ingredients){
+  const names={className:'class',maxLength:'maxlength',inputMode:'inputmode'};
+  const make=(tag,props,text='',children=[])=>{
+   const attrs=Object.entries(props).map(([k,v])=>v===true?' '+(names[k]||k):' '+(names[k]||k)+'="'+escapeText(v)+'"').join('');
+   return '<'+tag+attrs+'>'+(tag==='input'?'':escapeText(text)+children.join('')+'</'+tag+'>');
+  };
+  return renderCreateLine(ingredients,false,make).children.join('');
+ }
+ function createLineDOM(doc,ingredients){
+  const make=(tag,props,text='',children=[])=>{
+   const node=doc.createElement(tag);Object.assign(node,props);
+   if(text!=='')node.textContent=text;
+   if(children.length)node.append(...children);
+   return node;
+  };
+  const line=renderCreateLine(ingredients,true,make);
+  const box=make('div',{className:'native-batch-line'},'',line.children);
+  return {box,ingredient:line.ingredient,amount:line.amount,supplier:line.supplier,remove:line.remove};
+ }
+ root.OrderBatchPresentation=Object.freeze({lineText,detailModel,createForm,ingredientLabel,createLineHTML,createLineDOM});
 })(globalThis);

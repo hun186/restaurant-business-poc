@@ -33,12 +33,30 @@ test('create-form wording and ingredient label are shared, but precision and tra
  assert.equal(p.ingredientLabel({name:'高麗菜',unit:'公斤'}),'高麗菜（公斤）');
  for(const dir of ['public','vercel-demo']){
   const source=read(dir+'/order-batch-ui.js');
-  assert.match(source,/fields\.title/);assert.match(source,/fields\.submit/);assert.match(source,/fields\.quantity/);
-  assert.match(source,/min="0\.000001" step="any"/);assert.match(source,/\/api\/command/);
+  assert.match(source,/fields\.title/);assert.match(source,/fields\.submit/);assert.match(source,/presentation\.createLineHTML/);
+  assert.match(p.createLineHTML([]),/min="0\.000001" step="any"/);assert.match(source,/\/api\/command/);
  }
  const native=read('vercel-demo/native-order-batch-workspace-ui.mjs');
- assert.match(native,/fields\.title/);assert.match(native,/fields\.submit/);assert.match(native,/fields\.quantity/);
- assert.match(native,/amount\.min='0\.001';amount\.max='1000000';amount\.step='0\.001'/);
+ assert.match(native,/fields\.title/);assert.match(native,/fields\.submit/);assert.match(native,/presentation\.createLineDOM/);
  assert.match(native,/\/api\/order-batch\/create/);assert.match(native,/X-CSRF-Token/);assert.match(native,/X-Idempotency-Key/);
  assert.equal(f.min,undefined);assert.equal(f.step,undefined);assert.equal(f.api,undefined);
+});
+
+test('one field component renders matching controls in both adapters; external labels stay text',()=>{
+ const ctx=vm.createContext({});vm.runInContext(read('public/order-batch-presentation.js'),ctx);
+ const p=ctx.OrderBatchPresentation,ingredient={id:'x" onclick="bad',name:'<img src=x onerror=bad>',unit:'公斤&'};
+ const html=p.createLineHTML([ingredient]);
+ assert.match(html,/class="batch-ingredient"/);assert.match(html,/class="batch-qty"/);assert.match(html,/class="batch-supplier"/);assert.match(html,/batch-remove/);
+ assert.match(html,/&lt;img src=x onerror=bad&gt;（公斤&amp;）/);assert.match(html,/value="x&quot; onclick=&quot;bad"/);
+ assert.doesNotMatch(html,/<img| value="x" onclick=/);
+ const doc={createElement:tag=>({tag,children:[],value:'',append(...xs){this.children.push(...xs);}})};
+ const line=p.createLineDOM(doc,[ingredient]);
+ assert.deepEqual(Array.from(line.box.children,n=>n.tag),['label','label','label','button']);
+ assert.deepEqual(Array.from(line.box.children.slice(0,3),n=>n.textContent),['食材','叫貨數量','供應商']);
+ assert.equal(line.ingredient.children[1].value,ingredient.id);
+ assert.equal(line.ingredient.children[1].textContent,'<img src=x onerror=bad>（公斤&）');
+ assert.equal(line.amount.min,'0.001');assert.equal(line.amount.max,'1000000');assert.equal(line.amount.step,'0.001');
+ assert.equal(line.supplier.maxLength,120);assert.equal(line.remove.type,'button');
+ assert.equal(line.remove.textContent,'移除此列');
+ assert.equal(line.ingredient.required,undefined,'Native authorization and validation are still enforced by its caller');
 });

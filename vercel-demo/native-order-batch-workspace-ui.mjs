@@ -111,17 +111,14 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
  };
  const add=()=>{
   if(!alive()||activeDialog!==createModal||lines.length>=fields.maxLines)return null;
-  const box=el('div'),ingredient=select(ingRows,fields.chooseIngredient,presentation.ingredientLabel),amount=input('number'),supplier=input('text');
-  amount.min='0.001';amount.max='1000000';amount.step='0.001';supplier.maxLength=fields.supplierMaxLength;
-  box.className='native-batch-line';
-  const line={box,ingredient,amount,supplier,edited:false};
-  amount.placeholder=fields.quantityPlaceholder;supplier.placeholder=fields.supplierPlaceholder;amount.inputMode='decimal';
-  const remove=button(fields.remove,()=>{if(!alive()||activeDialog!==createModal)return;const i=lines.indexOf(line);if(i>=0)lines.splice(i,1);
+  const {box,ingredient,amount,supplier,remove}=presentation.createLineDOM(document,ingRows);
+  const line={box,ingredient,amount,supplier,remove,edited:false};
+  remove.addEventListener('click',()=>{if(!alive()||activeDialog!==createModal)return;const i=lines.indexOf(line);if(i>=0)lines.splice(i,1);
    for(const n of [ingredient,amount,supplier,remove]){n.value='';const j=controls.indexOf(n);if(j>=0)controls.splice(j,1);const k=privateInputs.indexOf(n);if(k>=0)privateInputs.splice(k,1);}box.remove();});
-  line.remove=remove;remove.className='native-batch-secondary';controls.push(ingredient,amount,supplier,remove);privateInputs.push(ingredient,amount,supplier);
+  controls.push(ingredient,amount,supplier,remove);privateInputs.push(ingredient,amount,supplier);
   supplier.addEventListener('input',()=>{if(alive()&&activeDialog===createModal)line.edited=true;});
   ingredient.addEventListener('change',()=>{if(!alive()||activeDialog!==createModal)return;line.edited=false;supplier.value='';fill(line);});
-  box.append(label(fields.ingredient,ingredient),label(fields.quantity,amount),label(fields.supplier,supplier),remove);linePane.append(box);lines.push(line);return line;
+  linePane.append(box);lines.push(line);return line;
  };
  store.addEventListener('change',()=>{if(!alive()||activeDialog!==createModal)return;stockTicket++;
   for(const l of lines){l.edited=false;l.supplier.value='';}return reload();});

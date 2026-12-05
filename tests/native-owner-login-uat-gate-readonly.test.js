@@ -43,6 +43,9 @@ test('UAT gate check uses fixed anonymous GET only and cannot enable remote serv
  assert.match(script,/all_six_business_write_gates_closed=\$true/);
  assert.match(script,/stock_usage_write_gate_closed=\$true/);
  assert.match(script,/all_seven_business_write_gates_closed=\$true/);
+ assert.match(script,/all_eleven_status_write_capabilities_closed=\$true/);
+ for(const flag of ['order_batch_write_enabled','order_batch_priced_receipt_enabled','stock_v4_gate_enabled','supplier_return_gate_enabled'])assert(worker.includes(flag+':'),flag);
+ assert.match(script,/\$rejections -ne 36/);
 });
 
 test('both Windows BAT launchers keep fixed phase, do not prompt for secrets or mutate Cloudflare',()=>{
@@ -58,7 +61,8 @@ test('both Windows BAT launchers keep fixed phase, do not prompt for secrets or 
 test('strict fail-closed UAT phase contract requires zero writes and anonymous auth boundary',()=>{
  for(const x of ['mode','login_enabled','task_write_enabled','catalog_write_enabled',
  'order_write_enabled','stocktake_write_enabled','repair_write_enabled',
- 'price_write_enabled','stock_usage_write_enabled']){
+ 'price_write_enabled','stock_usage_write_enabled',
+ 'order_batch_write_enabled','order_batch_priced_receipt_enabled','stock_v4_gate_enabled','supplier_return_gate_enabled']){
   assert(script.includes("'"+x+"'"),'missing validated gate '+x);
  }
  assert.match(script,/if\(\$mode -cne 'native' -or !\$login\)/);

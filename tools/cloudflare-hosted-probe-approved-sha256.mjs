@@ -54,7 +54,7 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
   "tools/cloudflare-prod-owner-recovery-runner.mjs":"5447e187384d28aca9938dcb0e85563e9275bc333082c4a2a6d231a1b8613d26",
   "重設雲端業主密碼.bat":"39e74c6cba3fffbac81f28892b67fa17940ba9334db171934e37e37c2082d3b4",
   "tools/cloudflare-prod-owner-password-recovery.mjs":"0daf481021e212391f2f157f6deaf8133d12183ef8b0bd327247550c1557784f",
-  "tools/native-owner-login-uat-gate-readonly.ps1":"7ac3af935cf66205dbe440bbedfc0c450e7e95858c9fbbcbc39574fb7c90d89d",
+  "tools/native-owner-login-uat-gate-readonly.ps1":"b58221a954874347a6965b8cc1ed14399896d1f01eed4dde8a8caf1675870f58",
   "tools/native-owner-public-assets-readonly.ps1":"9fcf3904fd609c1d379320c028f899ebdc54b7b8298bd4978a82ca28b6e4e1eb",
   "run-native-owner-login-uat-preflight.bat":"ff776fcf55af5a36c4703e4edcd7cbc31831f21ce916a26d5dfe8b3551ace906",
   "run-native-owner-login-uat-closeout.bat":"8aa27dfcb3ec304577a9e53561de29225a516e2cee5ea1830e1a107d711b3549",
@@ -108,6 +108,7 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
 // graph; the preflight enforces closed inventories for every listed directory.
 // Never auto-regenerate hashes in CI. Update after human review only.
 export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
+  "tests/order-batch-three-version-parity.test.js":"86e317358ab1103a61d465f3620dd0b7b8210b410c981bc0d07f91200979ec58",
   "vercel-demo/native-order-batch-workspace-ui.mjs":"fc694760a685ffc2fb622f434bf02ccd3d327118ad625b00910c7df5d4f2792e",
   "tests/native-order-batch-workspace-ui.test.js":"14885636aa9031af632481a52a8870ec3764d66b2fbfa0344e66bfaa4a97be18",
   "tests/native-order-batch-owner-integration.test.js":"ce74d557cf618313c7f555828b35b652ee9858975f63a9cdd91624155006eaa0",
@@ -230,7 +231,7 @@ export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "tests/catalog-three-platform-contract.test.js":"23127abb68ac9d88a99e8b9d2fc8167b4a9f93010bc6bb32e0fc2de29608df34",
   "src/catalog-crud-contract.mjs":"c5706ea94f5ba936497e212e4924cd49cc8616359ee6476001fe5e608a87c06c",
 
-  "tests/native-owner-login-uat-gate-readonly.test.js":"20c15204e7d503ee133fa32f00bb41496676c510296bbb028505f4e0c77d8332",
+  "tests/native-owner-login-uat-gate-readonly.test.js":"3f366a6d93921d369c7fb1fd25913d325b37622459103a3bea403841d2c62e5c",
   "tests/native-owner-public-assets-readonly.test.js":"96c612ef61879d010174325313d5e00c80e73fc6d94723c31b4c8f8231b396b0",
   "tests/cloudflare-native-owner-readable-tables.test.js":"1be13b6a407309919782850c5d5fefdb35d914cd5f5466707a40d9de5057af9d",
   "vercel-demo/native-owner-capability.mjs":"a1b5c5b8a51a545661bee17e0dc31594dd39926ea5710ecb9f01a37e2251a9da",

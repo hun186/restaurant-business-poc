@@ -12,7 +12,7 @@ export const nativeOrderBatchWriteEnabled=env=>nativeOrderWriteEnabled(env)&&
  env?.CLOUD_NATIVE_ORDER_BATCH_WRITE_GATE==='operator-released';
 // Dedicated budget: the regular 8192-byte training reader cannot carry 60
 // distinct 120-character Chinese supplier names. No relaxation of login limits.
-async function readBatchBody(request,declared){
+export async function readBatchBody(request,declared){
  const reader=request.body?.getReader();if(!reader)throw Error('E_BODY');
  const deadline=performance.now()+2000,bytes=new Uint8Array(LIMIT);
  let size=0,chunks=0;

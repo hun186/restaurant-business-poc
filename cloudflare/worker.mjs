@@ -83,7 +83,7 @@ export default {
     if (pathname === '/api/order') return nativeOrderHttp(request,env);
     if (pathname === '/api/order-batch' || pathname === '/api/order-batch/suggestions') return nativeOrderBatchReadonlyHttp(request,env);
     if (pathname === '/api/order-batch/create') return nativeOrderBatchCreateHttp(request,env);
-    if (pathname === '/api/order-batch/change') return nativeOrderBatchLifecycleHttp(request,env);
+    if (pathname === '/api/order-batch/change' || pathname === '/api/order-batch/receive-priced') return nativeOrderBatchLifecycleHttp(request,env);
     if (pathname === '/api/stocktake') return nativeStocktakeHttp(request,env);
     if (pathname === '/api/repair') return nativeRepairHttp(request,env);
     if (pathname === '/api/leave') return nativeLeaveHttp(request,env);

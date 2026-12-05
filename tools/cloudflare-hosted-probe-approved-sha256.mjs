@@ -108,6 +108,8 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
 // graph; the preflight enforces closed inventories for every listed directory.
 // Never auto-regenerate hashes in CI. Update after human review only.
 export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
+  "cloudflare/native-order-batch-create-http.mjs":"2f2681ba00f4153bd739afd600c5f822eeccacc1a2655e6ccfaba65d854a5222",
+  "tests/cloudflare-native-order-batch-create-http.test.js":"5cd83663e92000426d768123a89bb85d6ef43ff81fcb65bf8d16ea1e626dc81c",
   "cloudflare/native-order-batch-create-internal.mjs":"fc8a67ec0e206c65e2333dbb7241beb04b3d264a8b72d766b71bccc84989fe96",
   "tests/cloudflare-native-order-batch-create-internal.test.js":"c8d5b4f8e8c17961648280cfc90ccec91d3864e097860bf833f844b53e72c8a5",
   "cloudflare/native-order-batch-readonly.mjs":"a266d7b817c0511fbd6368e4022a780dfa46b44ddc4934dbcf3dc1cb478ad63b",
@@ -423,7 +425,7 @@ export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "cloudflare/migrations/0002_login_attempts_window_indexes.sql":"d97cec3593c69e60614554f95d36a7cfa14bf509f8e7c5961bcdc59550d12592",
   "cloudflare/pbkdf2-local-probe-worker.mjs":"b6a5f61d552def61ab39b968c6cad5f9441c44718992ceb03915295cadbabc84",
   "cloudflare/pbkdf2-local-probe.mjs":"cd363b2ac17a184b0f2a0660899f3aaaa6a546ed9f50178c5304041e06c7469a",
-  "cloudflare/worker.mjs":"e72d10f0bac488d34657c45265a3f32780aca9171a274ac00a60277e37d1adef",
+  "cloudflare/worker.mjs":"fc0e4acaa079d15cee6c3130ffd7bba51b54d7d109e852055ccd6167b6c84f46",
   "cloudflare/wrangler.d1.example.jsonc":"b6db7434a57a81a31d7700c9e93560da301655aba2a41af127d11f994e0aa06b",
   "cloudflare/wrangler.preview-migrations.example.jsonc":"3e4a8feb7459c9bcfa08a2a36f8d7b4e45bac1a1dbbfe020bf8466b22d2b2f67",
   "db/backup.sql":"2823994610ca8373e11d342358392144532f1414570ad5fdbc95b470891d53ce",

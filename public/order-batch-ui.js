@@ -28,12 +28,7 @@ window.OrderBatchUI=(()=>{
   if(!active(epoch,userId)||!latestOpen(generation))return;
   const locations=locRes.rows.filter(r=>r.active!==0),ingredients=ingRes.rows.filter(r=>r.active!==0);
   const catalog=supplierRes.rows;
-  const node=show('<div class="modal" role="dialog" aria-modal="true" aria-label="建立多品項叫貨">'+
-   '<h2>'+safe(fields.title)+'</h2><p>'+safe(fields.hint)+'</p>'+
-   '<form id="batch-form"><label>'+safe(fields.store)+'<select id="batch-location" required>'+locations.map(l=>'<option value="'+safe(l.id)+'">'+safe(l.name)+'</option>').join('')+'</select></label>'+
-   '<div id="batch-lines"></div><button type="button" class="btn ghost" id="batch-add">'+safe(fields.add)+'</button> '+
-   '<button type="button" class="btn ghost" id="batch-suggest">'+safe(fields.suggest)+'</button>'+
-   '<div class="form-actions"><button type="button" class="btn" data-close-batch>'+safe(fields.cancel)+'</button><button type="submit" class="btn primary" id="batch-submit">'+safe(fields.submit)+'</button></div></form></div>');
+  const node=show(presentation.createFormHTML(locations));
   // Guard all asynchronous work on this form against the reused #modal-root.
   const form=node.querySelector('#batch-form');
   const ownsModal=()=>active(epoch,userId)&&!node.hidden&&node.querySelector('#batch-form')===form;
@@ -127,14 +122,10 @@ window.OrderBatchUI=(()=>{
   const status=presentation.detailModel(data).status;
   const message=lineText(data);
   const sent=data.line_manual_confirmation;
-  const approved=state==='approved',manager=can('manager'),model=presentation.detailModel(data,manager&&approved);
+  const approved=state==='approved',manager=can('manager');
   const node=show('<div class="modal order-batch-modal" role="dialog" aria-modal="true" aria-label="廠商叫貨單">'+
    '<h2>廠商叫貨單預覽</h2><p><strong>'+safe(data.number)+'</strong> · '+safe(status)+' · '+safe(data.supplier)+'</p>'+
-   '<table><thead><tr>'+model.headers.map(h=>'<th scope="col">'+safe(h)+'</th>').join('')+'</tr></thead><tbody>'+
-   model.rows.map(r=>'<tr>'+r.cells.map(v=>'<td>'+safe(v)+'</td>').join('')+
-    ((manager&&approved)?'<td><label>單價（元）<input type="number" min="0.01" step="0.01" inputmode="decimal" data-batch-price="'+safe(r.id)+'" placeholder="不填則不新增歷史進價"></label>'+
-     '<label>進價單位<input type="text" data-batch-unit="'+safe(r.id)+'" maxlength="20" value="'+safe(r.unit)+'" required></label>'+
-     '<label>生效日期<input type="date" data-batch-date="'+safe(r.id)+'" value="'+safe(new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}))+'"></label></td>':'')+'</tr>').join('')+'</tbody></table>'+
+   presentation.detailTableHTML(data,manager&&approved,new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}))+
    '<p>LINE 文字草稿（請自行核對廠商與數量）</p><textarea id="batch-share-text" readonly rows="10">'+safe(message)+'</textarea>'+
    '<p class="notice warning">系統不會自動向 LINE 傳訊。人工確認送出僅是操作者的自填紀錄，並非 LINE 平台的送達／已讀回執。</p>'+
    (sent?'<p>人工確認送出：'+safe(sent.at)+' · '+safe(sent.actor_name)+'</p>':'<p>LINE 傳送紀錄：尚未有人確認送出。</p>')+

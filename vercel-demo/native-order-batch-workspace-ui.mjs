@@ -80,8 +80,8 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
    else report('未確認叫貨操作結果，請先核對單據，不要直接重送。',true);
   }finally{pending=false;disable();}
  };
- const detailPane=detailModal.body,form=el('form'),linePane=el('div');
- detailPane.className='native-batch-detail';linePane.className='native-batch-lines';
+ const detailPane=detailModal.body;
+ detailPane.className='native-batch-detail';
  let storeRows,ingRows;
  try{
   const [stores,ingredients]=await Promise.all([api('/api/data?entity=locations',{signal}),api('/api/data?entity=ingredients',{signal})]);
@@ -92,7 +92,7 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
   ingRows=ingredients.rows.filter(r=>r?.active===1&&id(r.id)&&txt(r.name,150)&&txt(r.unit,80));
  }catch(e){failure(e);return;}
  if(!current())return;
- const store=select(storeRows,fields.chooseStore,r=>r.name);
+ const {form,store,linePane,add:addButton,suggest,cancel:cancelCreate,submit,hint}=presentation.createFormDOM(document,storeRows);
  const stockById=new Map(ingRows.map(r=>[r.id,r]));
  let catalog=new Map(),catalogStore='';
  const fill=line=>{if(catalogStore!==store.value)return;const recommended=catalog.get(line.ingredient.value)||'';
@@ -122,8 +122,8 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
  };
  store.addEventListener('change',()=>{if(!alive()||activeDialog!==createModal)return;stockTicket++;
   for(const l of lines){l.edited=false;l.supplier.value='';}return reload();});
- const addButton=button(fields.add,()=>add());
- const suggest=button(fields.suggest,async()=>{
+ addButton.addEventListener('click',()=>add());
+ suggest.addEventListener('click',async()=>{
   const location=store.value,ticket=++stockTicket;if(!alive()||activeDialog!==createModal||!id(location))return;
   try{const data=await api('/api/data?entity=stock',{signal});
    if(!alive()||activeDialog!==createModal||ticket!==stockTicket||location!==store.value)return;
@@ -138,12 +138,8 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
    report('已填入 '+count+' 項可見庫存缺口（清單最多 500 筆，非完整盤點）；請確認數量及供應商。');
   }catch(e){if(alive()&&ticket===stockTicket)failure(e);}
  });
- const submit=el('button',fields.submit);submit.type='submit';
  controls.push(store,addButton,suggest,submit);
- const formTools=el('div'),formActions=el('div');formTools.className='native-batch-actions';formActions.className='native-batch-actions native-batch-footer';
- const cancelCreate=button(fields.cancel,()=>{if(activeDialog===createModal)closeActive();});cancelCreate.className='native-batch-secondary';
- addButton.className='native-batch-secondary';suggest.className='native-batch-secondary';submit.className='native-batch-primary';dismissControls.push(cancelCreate);
- formTools.append(addButton,suggest);formActions.append(cancelCreate,submit);form.append(label(fields.store,store),linePane,formTools,formActions);
+ cancelCreate.addEventListener('click',()=>{if(activeDialog===createModal)closeActive();});dismissControls.push(cancelCreate);
  form.addEventListener('submit',e=>{e.preventDefault();if(!alive()||activeDialog!==createModal)return;
   const items=lines.map(l=>({ingredient_id:l.ingredient.value,qty:Number(l.amount.value),supplier:l.supplier.value.trim()}));
   if(!storeRows.some(r=>r.id===store.value)||items.length<1||items.length>60||new Set(items.map(x=>x.ingredient_id)).size!==items.length||
@@ -152,7 +148,7 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
   return run('/api/order-batch/create','order.batch-create',{location_id:store.value,items},
    (a,k)=>validBatchCreateReceipt(a,k,items),'確定依供應商建立 '+items.length+' 個品項的叫貨單？');
  });
- createModal.body.append(el('p',fields.hint+' 每批最多 '+fields.maxLines+' 項。'),form);
+ createModal.body.append(hint,form);
  function resetCreate(){for(const l of lines){for(const n of [l.ingredient,l.amount,l.supplier,l.remove]){n.value='';n.disabled=true;detach(controls,n);detach(privateInputs,n);}}lines.length=0;linePane.replaceChildren();store.value='';catalog=new Map();catalogStore='';}
  const start=button('＋ 多品項叫貨／依供應商分單',async()=>{if(!show(createModal))return;resetCreate();add();if(storeRows.length===1){store.value=storeRows[0].id;await reload();}});start.className='native-batch-primary';controls.push(start);
  const open=async number=>{
@@ -168,11 +164,10 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
    detailPane.replaceChildren();
    const model=presentation.detailModel(data,manager&&state==='approved'&&pricedReceiptEnabled===true);
    detailPane.append(el('h4',data.number+' · '+data.supplier+' · '+data.location_name),el('p',model.status));
-   const frame=el('div'),table=el('table'),head=el('thead'),header=el('tr'),body=el('tbody'),priceRows=new Map();frame.className='native-batch-table-wrap';
-   for(const title of model.headers){const th=el('th',title);th.scope='col';header.append(th);}head.append(header);
-   for(const r of model.rows){const tr=el('tr');for(const value of r.cells)tr.append(el('td',value));
-    if(manager&&state==='approved'&&pricedReceiptEnabled===true){const cell=el('td');cell.className='native-batch-price-cell';tr.append(cell);priceRows.set(r.id,cell);}body.append(tr);}
-   table.append(head,body);frame.append(table);detailPane.append(frame);
+   const priced=manager&&state==='approved'&&pricedReceiptEnabled===true;
+   const {frame,priceFields}=presentation.detailTableDOM(document,data,priced,new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}));
+   for(const {amount,unit,date} of priceFields)for(const n of [amount,unit,date])trackDetail(n,true);
+   detailPane.append(frame);
    const actions=el('div');actions.className='native-batch-actions native-batch-footer';
    const sent=data.line_manual_confirmation;
    detailPane.append(el('p',sent?'人工確認送出：'+sent.at+' · '+sent.actor_name:'尚無人工送出確認'));
@@ -195,17 +190,7 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
     if(manager){
      if(pricedReceiptEnabled!==true)action('order.batch-receive','整張驗收入庫','received','確定所有品項均已驗收？此次僅登錄庫存。');
      else{
-      const priceFields=[];
       detailPane.append(el('p','進價留空不新增歷史進價；輸入單價時須確認計價單位及生效日期。'));
-      const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
-      for(const row of data.rows){
-       const line=priceRows.get(row.id);
-       const amount=input('number'),unit=input('text'),date=input('date');
-       amount.min='0.01';amount.max='1000000000';amount.step='0.01';unit.maxLength=20;unit.value=row.unit;date.value=today;
-       for(const n of [amount,unit,date])trackDetail(n,true);amount.inputMode='decimal';amount.placeholder='選填';
-       priceFields.push({row,amount,unit,date});
-       line.append(label('單價（元）',amount),label('計價單位',unit),label('生效日期',date));
-      }
       const receive=button('整張驗收入庫',()=>{
        if(!owns())return;
        const prices=Object.create(null);

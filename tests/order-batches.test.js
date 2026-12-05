@@ -163,7 +163,7 @@ test('legacy per-line actions cannot partially mutate new multi-item groups',t=>
 test('replenishment button uses inventory shortfall, not invented demand forecasting',()=>{
  for(const dir of ['public','vercel-demo']){
   const text=fs.readFileSync(path.join(__dirname,'..',dir,'order-batch-ui.js'),'utf8');
-  assert.match(text,/id="batch-suggest"/);
+  assert.match(text,/presentation\.createFormHTML/);
   assert.match(text,/entity=stock/);
   assert.match(text,/Number\(item\.min_stock\)-Number\(item\.on_hand\)/);
   assert.match(text,/不含預估營業用量/);
@@ -343,9 +343,10 @@ test('demo latest supplier tie-breaker uses the newest recorded price on the sam
 test('group receipt previews include optional per-line prices in both formal and demo UI',()=>{
  for(const dir of ['public','vercel-demo']){
   const src=fs.readFileSync(path.join(__dirname,'..',dir,'order-batch-ui.js'),'utf8');
-  assert.match(src,/data-batch-price/);
-  assert.match(src,/data-batch-unit/);
-  assert.match(src,/data-batch-date/);
+  assert.match(src,/presentation\.detailTableHTML/);
+  assert.match(src,/dataset\.batchPrice/);
+  assert.match(src,/dataset\.batchUnit/);
+  assert.match(src,/dataset\.batchDate/);
   assert.match(src,/payload\.prices=prices/);
   assert.match(src,/action==='order\.batch-receive'/);
   assert.match(src,/input\.value\.trim\(\)===''/,'blank price must not create a price record');

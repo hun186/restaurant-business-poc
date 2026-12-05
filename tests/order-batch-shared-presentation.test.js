@@ -33,11 +33,11 @@ test('create-form wording and ingredient label are shared, but precision and tra
  assert.equal(p.ingredientLabel({name:'高麗菜',unit:'公斤'}),'高麗菜（公斤）');
  for(const dir of ['public','vercel-demo']){
   const source=read(dir+'/order-batch-ui.js');
-  assert.match(source,/fields\.title/);assert.match(source,/fields\.submit/);assert.match(source,/presentation\.createLineHTML/);
+  assert.match(source,/presentation\.createFormHTML/);assert.match(source,/fields\.submit/);assert.match(source,/presentation\.createLineHTML/);
   assert.match(p.createLineHTML([]),/min="0\.000001" step="any"/);assert.match(source,/\/api\/command/);
  }
  const native=read('vercel-demo/native-order-batch-workspace-ui.mjs');
- assert.match(native,/fields\.title/);assert.match(native,/fields\.submit/);assert.match(native,/presentation\.createLineDOM/);
+ assert.match(native,/fields\.title/);assert.match(native,/presentation\.createFormDOM/);assert.match(native,/presentation\.createLineDOM/);
  assert.match(native,/\/api\/order-batch\/create/);assert.match(native,/X-CSRF-Token/);assert.match(native,/X-Idempotency-Key/);
  assert.equal(f.min,undefined);assert.equal(f.step,undefined);assert.equal(f.api,undefined);
 });
@@ -59,4 +59,26 @@ test('one field component renders matching controls in both adapters; external l
  assert.equal(line.supplier.maxLength,120);assert.equal(line.remove.type,'button');
  assert.equal(line.remove.textContent,'移除此列');
  assert.equal(line.ingredient.required,undefined,'Native authorization and validation are still enforced by its caller');
+});
+
+test('shared complete create form and receiving-price table preserve controls and escape untrusted values',()=>{
+ const ctx=vm.createContext({});vm.runInContext(read('public/order-batch-presentation.js'),ctx);
+ const p=ctx.OrderBatchPresentation,doc={createElement:tag=>({tag,children:[],value:'',append(...xs){this.children.push(...xs);}})};
+ const loc={id:'x" onclick="bad',name:'<img src=x>'};
+ const html=p.createFormHTML([loc]),form=p.createFormDOM(doc,[loc]);
+ for(const id of ['batch-form','batch-location','batch-lines','batch-add','batch-suggest','batch-submit'])assert(html.includes('id="'+id+'"'));
+ assert.match(html,/data-close-batch/);assert.doesNotMatch(html,/<img| value="x" onclick=/);
+ assert.deepEqual(Array.from(form.form.children,n=>n.tag),['label','div','div','div']);
+ assert.equal(form.store.children[1].textContent,loc.name);assert.equal(form.store.children[1].value,loc.id);
+ assert.equal(form.submit.type,'submit');assert.equal(form.cancel.type,'button');
+ const data={states:['approved'],rows:[{id:loc.id,ingredient_name:loc.name,qty:2,unit:'公斤"&',status:'approved'}]};
+ const table=p.detailTableHTML(data,true,'2026-12-05'),native=p.detailTableDOM(doc,data,true,'2026-12-05');
+ assert.match(table,/data-batch-price="x&quot; onclick=&quot;bad"/);assert.match(table,/value="公斤&quot;&amp;"/);assert.doesNotMatch(table,/<img/);
+ assert.equal(native.priceFields.length,1);assert.equal(native.priceFields[0].unit.value,data.rows[0].unit);
+ assert.equal(native.priceFields[0].amount.max,'1000000000');assert.equal(native.priceFields[0].date.value,'2026-12-05');
+ assert.equal(native.priceFields[0].row,data.rows[0]);
+ assert.equal(p.detailTableDOM(doc,data,false,'2026-12-05').priceFields.length,0);
+ assert.doesNotMatch(p.detailTableHTML(data,false,'2026-12-05'),/data-batch-price/);
+ for(const dir of ['public','vercel-demo'])assert.match(read(dir+'/order-batch-ui.js'),/presentation\.detailTableHTML/);
+ assert.match(read('vercel-demo/native-order-batch-workspace-ui.mjs'),/presentation\.detailTableDOM/);
 });

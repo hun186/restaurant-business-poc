@@ -109,8 +109,8 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
 // Never auto-regenerate hashes in CI. Update after human review only.
 export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "tests/order-batch-three-version-parity.test.js":"86e317358ab1103a61d465f3620dd0b7b8210b410c981bc0d07f91200979ec58",
-  "vercel-demo/native-order-batch-workspace-ui.mjs":"3237cd52d2e57c9683401ee2f9ff6b6be2772204e815814dae78e5fe79d9ad72",
-  "tests/native-order-batch-workspace-ui.test.js":"e73a196813bf0e83f01b0ddc1b4845ad245f09854cb89a7654f1f2ceb4cda329",
+  "vercel-demo/native-order-batch-workspace-ui.mjs":"8b506eed509d708f2d1474ddd832b8efe40dab690ad0b967d4732ed850d1bc46",
+  "tests/native-order-batch-workspace-ui.test.js":"81a7fc0749b8b83a3f3b9b9e645a1087777bb1e2ef96ce355cdeef6222aae06f",
   "tests/native-order-batch-owner-integration.test.js":"da543c8572efc0b7c41af7fb3eb306fd2806936296307131c58d28cf31d23e44",
   "cloudflare/native-order-batch-lifecycle-http.mjs":"45c14cf1ea0f9d61358b014572ef7f768170c38ed69994ff39baaf9f35e67ab2",
   "tests/cloudflare-native-order-batch-lifecycle-http.test.js":"7463a368d762eeb6dc160d2683702949216ea715bae759b38ebf5475bf2b757d",

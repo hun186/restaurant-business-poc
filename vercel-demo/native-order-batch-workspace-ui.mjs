@@ -160,7 +160,7 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
  const open=async number=>{
   if(!alive()||!GROUP.test(number)||!show(detailModal))return;
   const ticket=++viewTicket;clearDetail();detailPane.append(el('p','正在讀取完整廠商單…'));
-  const close=button('關閉',()=>{if(activeDialog===detailModal&&ticket===viewTicket)closeActive();});close.className='native-batch-secondary';detailPane.append(close);detailModal.dismiss=close;dismissControls.push(close);
+  const close=button('關閉',()=>{if(activeDialog===detailModal&&detailModal.dismiss===close)closeActive();});close.className='native-batch-secondary';detailPane.append(close);detailModal.dismiss=close;dismissControls.push(close);
   try{
    const data=await api('/api/order-batch?number='+encodeURIComponent(number),{signal});
    if(!alive()||activeDialog!==detailModal||ticket!==viewTicket)return;

@@ -96,11 +96,12 @@ test('closed dialog starts no form lines, cancellation scrubs data, stale form c
 test('detail dialog close scrubs price and LINE data; detached action cannot submit or share',async t=>{
  const f=await fixture(t,true,'manager',true);await f.open();
  const dialog=f.nodes('dialog')[1],area=f.nodes('textarea')[0],share=f.find('開啟 LINE'),receive=f.find('整張驗收入庫');
- const price=f.nodes('input').find(n=>n.type==='number');price.value='123.45';
+ const oldClose=f.find('關閉'),price=f.nodes('input').find(n=>n.type==='number');price.value='123.45';
  assert(dialog.open);assert.equal(f.nodes('table').length,1);
  dialog.handlers.cancel({preventDefault(){}});assert(!dialog.open);assert.equal(area.value,'');assert.equal(price.value,'');
  share.handlers.click();await receive.handlers.click();assert.equal(f.calls.length,0);assert.equal(f.opened.length,0);
  await f.open();assert(dialog.open);assert.equal(f.nodes('table').length,1);
+ if(oldClose)oldClose.handlers.click();assert(dialog.open);
 });
 test('pending mutation prevents dialog escape/close and preserves no-repeat lock on uncertainty',async t=>{
  const f=await fixture(t);await f.open();const dialog=f.nodes('dialog')[1],mark=f.find('我已在 LINE');

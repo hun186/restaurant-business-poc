@@ -41,7 +41,7 @@ export function validBatchCreateReceipt(answer,key,items){
 export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live,token,enabled,rows,notice,refresh,onAuthExpired}){
  const current=()=>live()&&!signal?.aborted;
  if(!current()||enabled!==true||!['owner','manager','staff'].includes(role)||typeof token!=='string'||!token)return;
- const panel=el('section');panel.className='panel';panel.append(el('h3','多品項叫貨／依供應商分單'));
+ const panel=el('section');panel.className='panel native-order-batch-workspace';panel.append(el('h3','多品項叫貨／依供應商分單'));
  let locked=false,pending=false,viewTicket=0,suggestTicket=0,stockTicket=0;
  const controls=[],privateInputs=[],lines=[];
  const disable=()=>controls.forEach(n=>{n.disabled=pending||locked;});
@@ -66,6 +66,7 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
   }finally{pending=false;disable();}
  };
  const detailPane=el('section'),form=el('form'),linePane=el('div');
+ detailPane.className='native-batch-detail';linePane.className='native-batch-lines';
  let storeRows,ingRows;
  try{
   const [stores,ingredients]=await Promise.all([api('/api/data?entity=locations',{signal}),api('/api/data?entity=ingredients',{signal})]);
@@ -97,8 +98,10 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
   if(!alive()||lines.length>=60)return null;
   const box=el('div'),ingredient=select(ingRows,'選擇食材',r=>r.name+'（'+r.unit+'）'),amount=input('number'),supplier=input('text');
   amount.min='0.001';amount.max='1000000';amount.step='0.001';supplier.maxLength=120;
+  box.className='native-batch-line';
   const line={box,ingredient,amount,supplier,edited:false};
-  const remove=button('移除此列',()=>{if(!alive())return;const i=lines.indexOf(line);if(i>=0)lines.splice(i,1);box.remove();});
+  const remove=button('移除此列',()=>{if(!alive())return;const i=lines.indexOf(line);if(i>=0)lines.splice(i,1);
+   for(const n of [ingredient,amount,supplier,remove]){n.value='';const j=controls.indexOf(n);if(j>=0)controls.splice(j,1);const k=privateInputs.indexOf(n);if(k>=0)privateInputs.splice(k,1);}box.remove();});
   controls.push(ingredient,amount,supplier,remove);privateInputs.push(ingredient,amount,supplier);
   supplier.addEventListener('input',()=>{line.edited=true;});
   ingredient.addEventListener('change',()=>{if(!alive())return;line.edited=false;supplier.value='';fill(line);});
@@ -171,7 +174,7 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
   }catch(e){if(alive()&&ticket===viewTicket)failure(e);}
  };
  const numbers=[...new Set((Array.isArray(rows)?rows:[]).map(r=>groupNumber(r?.number)).filter(Boolean))];
- const browse=el('div');
+ const browse=el('div');browse.className='native-batch-browse';
  for(const n of numbers){const b=button('查看廠商單／LINE '+n,()=>open(n));controls.push(b);browse.append(b);}
  const manual=input('text');manual.maxLength=36;manual.placeholder='POB-完整廠商單號';
  const find=button('查詢完整廠商單',()=>{if(!GROUP.test(manual.value.trim())){notice('請輸入完整 POB 廠商單號。',true);return;}return open(manual.value.trim());});

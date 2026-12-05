@@ -102,3 +102,15 @@ table{border-collapse:collapse;width:100%;min-width:590px;text-align:left}th,td{
 .native-catalog-editor-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .native-catalog-editor-actions button{min-width:90px}
 @media(max-width:760px){.native-catalog-actions{min-width:105px;gap:5px}.native-catalog-actions button{flex:1}}
+
+/* Native batch ordering: wrapping rows, readable vendor draft on desktop/mobile. */
+.native-order-batch-workspace form{display:grid;gap:12px;align-items:start}
+.native-batch-lines{display:grid;gap:10px;min-width:0}
+.native-batch-line{display:grid;grid-template-columns:minmax(0,2fr) minmax(90px,1fr) minmax(0,2fr) auto;align-items:end;gap:8px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.native-order-batch-workspace form .native-batch-line label{min-width:0;width:100%}
+.native-batch-detail textarea{width:100%;min-height:160px;resize:vertical;box-sizing:border-box}
+.native-batch-detail button,.native-batch-browse button{margin:4px 6px 4px 0;white-space:normal;overflow-wrap:anywhere}
+.native-batch-browse{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.native-batch-browse label{display:grid;gap:4px;max-width:100%;min-width:0}
+.native-batch-unavailable{color:#5d7180}
+@media(max-width:760px){.native-batch-line{grid-template-columns:minmax(0,1fr);align-items:stretch}.native-batch-browse{display:grid}.native-batch-detail button,.native-batch-browse button{max-width:100%}}

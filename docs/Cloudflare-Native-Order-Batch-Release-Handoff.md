@@ -29,3 +29,7 @@
 ## 自動化證據
 
 `tests/order-batch-three-version-parity.test.js` 使用共同業務情境：三品項兩供應商、核准前拒絕、核准後 LINE 草稿及一次人工確認、無效進價整單拒絕、只對一個品項記價但兩個品項入庫、重送拒絕、另一張供應商單保持獨立再取消。Local 與 Native 使用獨立合成 SQLite，Demo 使用 VM 虛構資料。Native 走實際 Worker 路由與 synthetic D1 adapter；不等於 Cloudflare 遠端 D1、真實瀏覽器或正式部署驗收。Demo 沒有真實角色安全邊界，且展示資料來源／編號與正式庫不同；不要求三版 HTTP/status/DB bytes 完全一致。
+
+## 唯讀登入驗收工具相容性
+
+既有 `run-native-owner-login-uat-preflight.bat` 與 `run-native-owner-login-uat-closeout.bat` 同步要求 `/api/native/status` 的全部十一個寫入 capability 欄位為布林 false（包含新批次叫貨、進價驗收與既有 Stock V4、供應商退貨）；缺欄位、字串或 true 一律停止。`all_eleven_status_write_capabilities_closed=true` 僅代表匿名 status 回應，不證明 Dashboard 原始設定、Session 撤銷或發布授權。此兩支工具限既有**完全唯讀登入 UAT**，不應用於正在正常營運且已核准寫入的站點；不會執行設定變更。正式營運批次 Gate 的檢查依本文件前述受控發布程序。

@@ -7,9 +7,12 @@ export const HOST='https://restaurant-business-poc.hungyuan-chen.workers.dev';
 const REQUEST_MS=8000,MAX_BYTES=16384;
 const CORE=Object.freeze(['task_write_enabled','catalog_write_enabled',
  'order_write_enabled','stocktake_write_enabled','repair_write_enabled']);
+// Batch capabilities are informational, not first-phase prerequisites.
+// Require their exact current boolean contract; never infer approval or UAT.
+const BATCH=Object.freeze(['order_batch_write_enabled','order_batch_priced_receipt_enabled']);
 const OPTIONAL=Object.freeze(['price_write_enabled','stock_usage_write_enabled']);
 const SECOND_STAGE=Object.freeze(['stock_v4_gate_enabled','supplier_return_gate_enabled']);
-const STATUS_KEYS=Object.freeze(['mode','login_enabled',...CORE,...OPTIONAL,...SECOND_STAGE]);
+const STATUS_KEYS=Object.freeze(['mode','login_enabled',...CORE,...BATCH,...OPTIONAL,...SECOND_STAGE]);
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const fail=(stage,reason)=>{const e=Error('E_NATIVE_FIRST_PHASE_READONLY');e.stage=stage;e.reason=reason;throw e;};
 const exactKeys=(o,keys)=>isObj(o)&&JSON.stringify(Object.keys(o).sort())===
@@ -25,6 +28,8 @@ export function attestNativeFirstPhaseStatus(o){
  return Object.freeze({
   mode:'native',login_enabled:true,all_five_core_gates_open:true,
   second_stage_v4_gates_closed:true,
+  order_batch_write_gate_open:o.order_batch_write_enabled,
+  order_batch_priced_receipt_gate_open:o.order_batch_priced_receipt_enabled,
   price_write_gate_open:o.price_write_enabled,
   stock_usage_write_gate_open:o.stock_usage_write_enabled
  });

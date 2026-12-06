@@ -1,3 +1,4 @@
+import {ownerReleaseRoute,serveOwnerRelease} from './native-owner-release-assets.mjs';
 import { inspectD1Contract } from './d1-readiness.mjs';
 import { nativeLoginHttp,nativeLoginEnabled } from './native-login-http.mjs';
 import {nativePasswordChangeHttp} from './native-password-change-http.mjs';
@@ -50,6 +51,7 @@ function json(body, status = 200) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if(ownerReleaseRoute(pathname))return serveOwnerRelease(request,env);
     if (pathname === '/api/native/status') {
       if (request.method !== 'GET') return json({code:'METHOD_NOT_ALLOWED'},405);
       return json({mode:nativeLoginEnabled(env)?'native':'demo',

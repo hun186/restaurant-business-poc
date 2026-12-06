@@ -139,3 +139,8 @@ table{border-collapse:collapse;width:100%;min-width:590px;text-align:left}th,td{
 .native-batch-price-cell input{width:100%}
 .native-batch-browse{margin:0;gap:8px}
 @media(max-width:760px){.native-batch-modal{width:calc(100% - 20px);max-height:calc(100dvh - 20px);padding:16px}.native-batch-modal h2{font-size:19px}.native-batch-actions button{flex:1 1 auto;white-space:normal}.native-batch-browse{width:100%}.native-batch-browse label{width:100%}.native-batch-modal .native-batch-line label{width:100%}}
+
+/* Always accessible on mobile, including the login screen. No sticky overlay. */
+.native-release-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:12px 16px;font-size:12px;color:var(--muted);background:#f5f8fa;overflow-wrap:anywhere}
+.native-release-tools button{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+.native-release-tools button:disabled{opacity:.55;cursor:not-allowed}

@@ -9,9 +9,11 @@
 <link rel="stylesheet" href="/owner-app.css">
 <link rel="stylesheet" href="/order-batch-shared.css">
 <script type="module" src="/owner-app.js"></script>
+<script type="module" src="/native-owner-release-ui.mjs"></script>
 </head>
 <body class="native-owner">
 <div class="service-banner" role="status"><span class="service-dot" aria-hidden="true"></span><span id="notice" aria-live="polite">正在確認正式營運服務狀態…</span><span class="service-source">正式環境 · 真實 D1 資料</span></div>
+<section class="native-release-tools" aria-label="系統版本"><span id="native-release-status" role="status" aria-live="polite">正在確認系統版本…</span><button type="button" id="native-release-reload" disabled>↻ 重新載入新版</button></section>
 <section id="locked" class="locked-screen" hidden aria-labelledby="locked-title">
   <div class="locked-card">
     <div class="brand-mark large" aria-hidden="true">♜</div>

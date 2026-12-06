@@ -94,6 +94,19 @@ function Check-Asset([string]$relative,[byte[]]$remote){
  try{$local=[IO.File]::ReadAllBytes($full)}
  catch{Block 'LOCAL' 'CHECKOUT_UNREADABLE'}
  if($local.Length -gt $MaxAssetBytes){Block 'LOCAL' 'CHECKOUT_OVERSIZED'}
+ if($relative -ceq 'vercel-demo/owner-app.html'){
+  # The Worker injects only its validated public version namespace on four
+  # reviewed asset attributes. Normalize those literal paths before comparing.
+  $markup=Decode $remote
+  $pattern='(?<attr>href|src)="/_owner-assets/(?<version>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|local)/(?<file>owner-app\.css|order-batch-shared\.css|owner-app\.js|native-owner-release-ui\.mjs)"'
+  $matchesFound=[regex]::Matches($markup,$pattern)
+  if($matchesFound.Count -gt 0){
+   $versions=@($matchesFound | ForEach-Object {$_.Groups['version'].Value} | Select-Object -Unique)
+   $names=@($matchesFound | ForEach-Object {$_.Groups['file'].Value} | Select-Object -Unique)
+   if($matchesFound.Count -ne 4 -or $versions.Count -ne 1 -or $names.Count -ne 4){Block 'ASSET' 'CONTENT_MISMATCH'}
+   $remote=$Utf8.GetBytes([regex]::Replace($markup,$pattern,'${attr}="/${file}"'))
+  }
+ }
  if((Fingerprint $local) -cne (Fingerprint $remote)){Block 'ASSET' 'CONTENT_MISMATCH'}
 }
 function Run-SelfTest {

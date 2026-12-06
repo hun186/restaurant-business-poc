@@ -118,7 +118,7 @@ function ownerAppMarkupValid(html){
  if(position<0||!expectedPrelude.test(head.slice(0,position)))return false;
  return head.includes('<meta name="robots" content="noindex,nofollow">')&&
   clean.includes('正式業主工作台')&&
-  clean.includes('<script type="module" src="/owner-app.js"></script>')&&
+  /<script type="module" src="\/(?:_owner-assets\/(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|local)\/)?owner-app\.js"><\/script>/i.test(clean)&&
   !clean.includes('/mock.js');
 }
 

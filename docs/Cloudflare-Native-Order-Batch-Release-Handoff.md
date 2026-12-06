@@ -55,3 +55,7 @@
 ## 唯讀登入驗收工具相容性
 
 既有 `run-native-owner-login-uat-preflight.bat` 與 `run-native-owner-login-uat-closeout.bat` 同步要求 `/api/native/status` 的全部十一個寫入 capability 欄位為布林 false（包含新批次叫貨、進價驗收與既有 Stock V4、供應商退貨）；缺欄位、字串或 true 一律停止。`all_eleven_status_write_capabilities_closed=true` 僅代表匿名 status 回應，不證明 Dashboard 原始設定、Session 撤銷或發布授權。此兩支工具限既有**完全唯讀登入 UAT**，不應用於正在正常營運且已核准寫入的站點；不會執行設定變更。正式營運批次 Gate 的檢查依本文件前述受控發布程序。
+
+## LINE 手機內建瀏覽器與版本更新（本候選，待發布驗證）
+
+正式 Owner 頁面採 Worker version_metadata 的實際版本 ID 與建立時間（不是 Git SHA），入口 HTML／版本 API no-store，JS、CSS 和全部相對 ESM 相依性使用同版本命名空間。舊命名空間不對應新版本資產；不需每次手工修改日期。無有效 metadata 時明確顯示未識別，local 路徑不快取。舊入口可能仍被 LINE 快取；首次可傳原連結加 ?reload=20261206，或使用外部瀏覽器開啟；不保證所有 WebView 強制清快取。新版提供版本資訊、回前景查詢及明確確認後的重新載入；不在交易中自動刷新、重送或改寫資料。操作員需實際 LINE Android/iOS、桌機與舊頁/新版本切換驗收，並核對匿名唯讀回執；本候選不授權手動部署或正式 Gate/D1 異動。

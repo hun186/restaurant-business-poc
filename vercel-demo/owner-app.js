@@ -53,7 +53,12 @@ let csrf=null,view='overview',revision=0,controller=null,role=null,writeEnabled=
 const el=(tag,label)=>{const n=document.createElement(tag);if(label!==undefined)n.textContent=String(label??'—');return n;};
 const labeledField=(caption,control)=>{const label=el('label',caption);label.append(control);return label;};
 function say(text,error=false){$('notice').textContent=text;$('notice').classList.toggle('error',error);}
+let pendingNativeWrites=0;
 async function api(url,opts={}){
+  const method=String(opts.method??'GET').toUpperCase();
+  const writing=method!=='GET'&&method!=='HEAD';
+  if(writing){pendingNativeWrites++;$('native-release-reload')?.setAttribute?.('data-write-pending',String(pendingNativeWrites));}
+  try{
   const r=await fetch(url,{method:'GET',mode:'same-origin',credentials:'same-origin',
     cache:'no-store',redirect:'manual',headers:{Accept:'application/json'},...opts});
   if(r.type==='opaqueredirect'||!/^application\/json(?:\s*;|$)/i.test(r.headers.get('content-type')||''))
@@ -67,6 +72,9 @@ async function api(url,opts={}){
     throw Object.assign(Error(msg),{code,status:r.status});
   }
   return json;
+  }finally{
+    if(writing){pendingNativeWrites--;$('native-release-reload')?.setAttribute?.('data-write-pending',String(pendingNativeWrites));}
+  }
 }
 function clearSensitiveForms(){
   const pane=$('content');

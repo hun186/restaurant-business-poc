@@ -108,8 +108,8 @@ export const APPROVED_LOCAL_EXEC_SHA256=Object.freeze({
 // graph; the preflight enforces closed inventories for every listed directory.
 // Never auto-regenerate hashes in CI. Update after human review only.
 export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
-  "tests/native-owner-release-ui.test.js":"a30695f96d9c6498f248bedaecf2bcb0d708e27b2af391bfba552a8da657e943",
-  "vercel-demo/native-owner-release-ui.mjs":"64e232b08c8c5d011a8249c526e9dfb9c36ec76f7d297020040f36e7c64478fa",
+  "tests/native-owner-release-ui.test.js":"0957e530f109f3fa5a7b7888c9d2ea1e6359b554c0a1fe580628a8cf1f2ad68c",
+  "vercel-demo/native-owner-release-ui.mjs":"2f055ae8da6a8bb43dfbcd2d7128f53f1eeaa6346714cc43a7bddcfdf8ff28ef",
   "cloudflare/native-owner-release-assets.mjs":"f1ad956476df2df38e14f4ad09023d3cada65e55c6551c8d052922e5a4f34c26",
   "vercel-demo/order-batch-shared.css":"1597a4e5da94c11ef614ee434cce56df8b5f65dfecbb1831f4f0e37ae8ec4a13",
   "public/order-batch-shared.css":"1597a4e5da94c11ef614ee434cce56df8b5f65dfecbb1831f4f0e37ae8ec4a13",
@@ -275,8 +275,8 @@ export const APPROVED_TRANSITIVE_DEPENDENCIES_SHA256=Object.freeze({
   "tests/cloudflare-access-task-status-write.test.js":"ffaf53a517294560661fad63c3bc1ec74d8d887fec6c31d6fe41a6f54acbfe4b",
   "cloudflare/access-task-status-write.mjs":"99e35093756eaaf8a130c0edf57e712d3b6001b81a474f5fe40c64dabef00a3f",
   "tests/cloudflare-staging-access-preview-ui.test.js":"eebb492804fc844eea3a08f622357228af7060a94579f267166888456fd5fef6",
-  "vercel-demo/owner-app.html":"8cbf1da5d6f08edce791ed7d7f0bf3094a8bf3019b26d856672d267bb39be807",
-  "vercel-demo/owner-app.css":"592a0efebba1ead20c099125d08aa0951793510db7128a2fa5be3c9b761acfa6",
+  "vercel-demo/owner-app.html":"d96d09fe66e5b8c2ab68120bc9b728178f60a116dd8c00d49c7ec9e60eccbf48",
+  "vercel-demo/owner-app.css":"c1e4fd1e08aa2f411666c3624d8b7122816a481e0bf041c117b6214f1d0eaf58",
   "vercel-demo/owner-app.js":"c31e10a2e4e5b5259ede8307b9abb5c6a574365c109e7532cc10d6dbe982eb90",
   "vercel-demo/staging-access-preview.js":"49ffe225114e50bd0f3217684ca8c45dd5c53ae0b7557c45a46bdec1f672171c",
   "vercel-demo/staging-access-preview.css":"39323fe4a1a7d4a5c0b9473797a7c3b4abc9ad77f1856d65e376230f03a4f219",

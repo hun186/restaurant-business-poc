@@ -141,6 +141,10 @@ table{border-collapse:collapse;width:100%;min-width:590px;text-align:left}th,td{
 @media(max-width:760px){.native-batch-modal{width:calc(100% - 20px);max-height:calc(100dvh - 20px);padding:16px}.native-batch-modal h2{font-size:19px}.native-batch-actions button{flex:1 1 auto;white-space:normal}.native-batch-browse{width:100%}.native-batch-browse label{width:100%}.native-batch-modal .native-batch-line label{width:100%}}
 
 /* Top-level update strip remains reachable on mobile and login; no overlay. */
-.native-release-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:12px 16px;font-size:12px;color:var(--muted);background:#f5f8fa;overflow-wrap:anywhere}
+.native-release-tools{padding:0 12px 10px;text-align:center;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.native-release-tools summary{display:list-item;width:fit-content;max-width:100%;margin:0 auto;cursor:pointer;padding:4px 8px}
+.native-release-details{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px 0 4px}
+.service-banner .native-release-shortcut{background:#fff;border:1px solid #a6cfc8;border-radius:6px;color:#12675f;padding:4px 9px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.native-release-shortcut:disabled{opacity:.55;cursor:not-allowed}
 .native-release-tools button{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
 .native-release-tools button:disabled{opacity:.55;cursor:not-allowed}

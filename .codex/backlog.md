@@ -1,5 +1,7 @@
 # Backlog
 
+> 2026-12-17｜#308 main 3f86b66 已部署，主線 5/5、1513/1513，Active Worker 100% 同版（50011658361）、公開唯讀 PASS（50011658563）。依使用者實站回饋，新增／編輯食材表單分離短欄名、輸入範例及 SKU 格式輔助文字，三版同步；Native 保留既有英數 _ - . 規則，Local/Demo 建立允許舊格式故只作建議，真正改碼規則不變。新增可存取提示關聯與前端回歸測試；無後端／Schema／Gate／營運資料變更。待完整 CI、正式 Review 及實機驗收。
+
 > 2026-12-17｜#307 供應商下拉定位修正已合併 main a856c40，候選 CI 5/5 與 Codex clean；主線部署驗證另查。依使用者回饋新增版本資訊低干擾 UI 候選：詳細版本及手動更新移至頁尾預設摺疊；只有確知新版時，原服務狀態列才顯示小型更新按鈕；保留 pending write、dialog、確認及 no-auto-reload 防護。未變更資料／API／Gate，待候選 CI 與正式 Review。
 
 > 2026-12-17｜#306 正式 main 096bbe4，CI 5/5、1511/1511、Codex clean、Cloudflare Active Build 100% 與 main 相符（50006572035），公開唯讀驗證 50006571939 PASS。使用者實站回報供應商清單展開使 Flex 表單欄位底部對齊而上移；本次候選僅共用 UI 定位修正，以 label 作 anchor、清單 absolute 向下浮動，不改後端、資料、Gate 或排序。隔離 Chromium 合成樣式配置 12/12（1280/760/390/320 × panel/grid/batch），非完整三版或真實登入 UAT；待 Hosted CI、正式 Review、合併授權及實機驗收。

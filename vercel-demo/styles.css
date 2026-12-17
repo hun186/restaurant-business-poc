@@ -60,3 +60,5 @@
 .order-batch-modal textarea{width:100%;min-height:160px;font-size:14px}
 .order-batch-modal .form-actions{flex-wrap:wrap}
 @media(max-width:700px){.batch-line{grid-template-columns:1fr 1fr}.batch-line label:first-child{grid-column:1/-1}}
+
+.catalog-field-hint{display:block;min-width:0;font-size:11px;font-weight:400;line-height:1.5;color:#526a78;overflow-wrap:anywhere}

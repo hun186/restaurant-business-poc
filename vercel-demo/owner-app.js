@@ -471,6 +471,17 @@ async function writeCatalog(action,data,marker){
  }
 }
 
+const ingredientSkuHint='限英文、數字、底線 _、連字號 - 或句點 .（最多 40 字元）';
+function catalogLabeledField(caption,input,options={}){
+ const label=labeledField(caption,input);
+ if(options.placeholder)input.placeholder=options.placeholder;
+ if(options.hint){
+  const hint=el('small',options.hint);hint.className='catalog-field-hint';hint.id=options.hintId;
+  input.setAttribute('aria-label',caption);input.setAttribute('aria-describedby',hint.id);label.append(hint);
+ }
+ return label;
+}
+
 function openCatalogEditor(entity,row,marker){
  if(marker!==revision||!catalogWriteEnabled||role!=='owner'||!csrf||
    !catalogRowValid(entity,row)||(entity==='ingredients'&&row.active!==1))return;
@@ -486,17 +497,18 @@ function openCatalogEditor(entity,row,marker){
    if(options.step)input.step=options.step;
    if(options.min!==undefined)input.min=String(options.min);
    if(options.max!==undefined)input.max=String(options.max);
-   form.append(labeledField(caption,input));return input;
+   form.append(catalogLabeledField(caption,input,options));return input;
  };
  const isStore=entity==='locations';
+ if(!isStore)form.className='native-ingredient-form';
  if(!isStore)pane.append(el('p','食材代碼可修改且不得重複；已有庫存、叫貨、價格或配方紀錄時不可更換單位。'));
- const sku=isStore?null:field('食材代碼',row.sku,40);
- const name=field(isStore?'門市名稱':'食材名稱',row.name,isStore?60:120);
+ const sku=isStore?null:field('食材代碼',row.sku,40,{placeholder:'例如 SPRITE_01',hint:ingredientSkuHint,hintId:'ingredient-edit-sku-hint'});
+ const name=field(isStore?'門市名稱':'食材名稱',row.name,isStore?60:120,isStore?{}:{placeholder:'例如 雪碧'});
  let unit,minimum;
  if(!isStore){
-   unit=field('計量單位',row.unit,20);
+   unit=field('單位',row.unit,20,{placeholder:'例如 kg、包、箱'});
    minimum=field('最低庫存',row.min_stock,30,
-     {type:'number',step:'0.001',min:0,max:1000000});
+     {type:'number',step:'0.001',min:0,max:1000000,placeholder:'預設 0'});
  }
  submit.type='submit';cancel.type='button';
  cancel.addEventListener('click',()=>pane.remove());
@@ -526,21 +538,22 @@ async function catalogActions(marker){
   pane.append(el('h3',view==='locations'?'新增門市':'新增食材主檔'));
   const field=(label,options={})=>{
     const input=el('input');input.type=options.type||'text';
-    input.placeholder=label;input.required=options.required!==false;
+    input.placeholder=options.placeholder??label;input.required=options.required!==false;
     if(options.maxLength)input.maxLength=options.maxLength;
     if(options.step)input.step=options.step;
     if(options.min!==undefined)input.min=String(options.min);
     if(options.max!==undefined)input.max=String(options.max);
     input.setAttribute('aria-label',label);
-    form.append(labeledField(label,input));return input;
+    form.append(catalogLabeledField(label,input,options));return input;
   };
   const isStore=view==='locations';
-  const name=field(isStore?'門市名稱':'食材名稱',{maxLength:isStore?60:120});
+  if(!isStore)form.className='native-ingredient-form';
+  const name=field(isStore?'門市名稱':'食材名稱',{maxLength:isStore?60:120,...(isStore?{}:{placeholder:'例如 雪碧'})});
   let sku,unit,minimum;
   if(!isStore){
-    sku=field('食材代碼（英文數字、底線或連字號）',{maxLength:40});
-    unit=field('單位（例如 kg、包）',{maxLength:20});
-    minimum=field('最低庫存',{type:'number',required:false,step:'0.001',min:0,max:1000000});
+    sku=field('食材代碼',{maxLength:40,placeholder:'例如 SPRITE_01',hint:ingredientSkuHint,hintId:'ingredient-create-sku-hint'});
+    unit=field('單位',{maxLength:20,placeholder:'例如 kg、包、箱'});
+    minimum=field('最低庫存',{type:'number',required:false,step:'0.001',min:0,max:1000000,placeholder:'預設 0'});
     minimum.value='0';
   }
   form.append(submit);

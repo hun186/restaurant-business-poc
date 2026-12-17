@@ -58,7 +58,7 @@ test('native Owner write forms keep visible labels attached to their controls',(
  assert.match(js,/const labeledField=\(caption,control\)=>/);
  assert.match(js,/label\.append\(control\);return label/);
  for(const expected of [
-  "form.append(labeledField(label,input))",
+  "form.append(catalogLabeledField(label,input,options))",
   "labeledField('門市',store)","labeledField('門市',select)",
   "labeledField('食材',ingredient)","labeledField('供應商',supplier)",
   "labeledField('數量',qty)","labeledField('實際數量',counted)",
@@ -86,16 +86,28 @@ test('native catalog row commands are Owner-gated and CAS-safe, without Demo wri
  assert.match(js,/active:record\.active===1\?0:1/);
  assert.match(js,/\{sku:row\.sku,name:row\.name,unit:row\.unit,min_stock:row\.min_stock\}/);
  assert.match(js,/\{name:row\.name\}/);
- assert.match(js,/form\.append\(labeledField\(caption,input\)\)/);
+ assert.match(js,/form\.append\(catalogLabeledField\(caption,input,options\)\)/);
  assert.match(js,/await api\('\/api\/catalog',\{method:'POST'/);
  assert.match(js,/if\(marker===revision\)await refresh\(\)/);
  assert.match(js,/window\.confirm\('確定'/);
  assert.match(js,/role!=='owner'/);
  assert.match(js,/catalogRowValid\(entity,row\)/);
- assert.match(js,/const name=field\(isStore\?'門市名稱':'食材名稱',row\.name,isStore\?60:120\)/);
- assert.match(js,/field\('食材代碼',row\.sku,40\)/);
+ assert.match(js,/const name=field\(isStore\?'門市名稱':'食材名稱',row\.name,isStore\?60:120,isStore\?\{\}:\{placeholder:/);
+ assert.match(js,/field\('食材代碼',row\.sku,40,\{placeholder:/);
  assert.match(js,/sku:sku\.value\.trim\(\)/);
  assert.match(css,/\.native-catalog-actions/);
  assert.match(css,/\.native-catalog-editor/);
  assert.doesNotMatch(js,/mock\.js|localStorage|sessionStorage|\.innerHTML\s*=/);
+});
+
+test('native ingredient create and edit separate short field names from hints and examples',()=>{
+ const js=asset('owner-app.js'),css=asset('owner-app.css');
+ assert.match(js,/field\('食材代碼',\{maxLength:40,placeholder:'例如 SPRITE_01',hint:ingredientSkuHint,hintId:'ingredient-create-sku-hint'\}\)/);
+ assert.match(js,/field\('食材代碼',row\.sku,40,\{placeholder:'例如 SPRITE_01',hint:ingredientSkuHint,hintId:'ingredient-edit-sku-hint'\}\)/);
+ assert.match(js,/input\.setAttribute\('aria-describedby',hint\.id\)/);
+ assert.match(js,/input\.setAttribute\('aria-label',caption\)/);
+ assert.doesNotMatch(js,/field\('食材代碼（|field\('單位（例如/);
+ assert.match(js,/句點 \./);
+ assert.match(css,/\.panel form\.native-ingredient-form\{align-items:flex-start\}/);
+ assert.match(css,/\.catalog-field-hint\{[^}]*overflow-wrap:anywhere/);
 });

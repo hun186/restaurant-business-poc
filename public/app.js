@@ -137,8 +137,8 @@ const def={
  'order.receive':{title:'驗收入庫／單價',fields:[field('unit_price_twd','本次進貨單價（元，可選填）','number',false),field('price_unit','計價單位（可選填）','text',false)]},
  'user.create':{title:'新增員工帳號',fields:[field('username','登入帳號（英文與數字）'),field('display_name','員工姓名'),field('password','初始密碼（至少 12 字元）','password'),field('role','角色','role'),field('location_id','授權門市','locations')]},
  'task.create':{title:'新增工作',fields:[field('location_id','所屬門市','locations'),field('title','工作名稱'),field('due_date','期限','date',false),field('assigned_to','指派員工','users',false),field('description','工作說明','textarea',false)]},
- 'ingredient.create':{title:'新增食材',fields:[field('sku','料號'),field('name','食材名稱'),field('unit','計量單位'),field('min_stock','安全庫存','number')]},
- 'ingredient.update':{title:'編輯食材',fields:[field('sku','食材代碼'),field('name','食材名稱'),field('unit','計量單位'),field('min_stock','安全庫存','number')]},
+ 'ingredient.create':{title:'新增食材',fields:[field('sku','食材代碼','text',true,{placeholder:'例如 SPRITE_01',hint:'最多 40 字元；建議使用英文、數字、底線 _、連字號 - 或句點 .'}),field('name','食材名稱','text',true,{placeholder:'例如 雪碧'}),field('unit','單位','text',true,{placeholder:'例如 kg、包、箱'}),field('min_stock','最低庫存','number',true,{placeholder:'預設 0',value:0})]},
+ 'ingredient.update':{title:'編輯食材',fields:[field('sku','食材代碼','text',true,{placeholder:'例如 SPRITE_01',hint:'新代碼限英文、數字、底線 _、連字號 - 或句點 .（最多 40 字元）'}),field('name','食材名稱','text',true,{placeholder:'例如 雪碧'}),field('unit','單位','text',true,{placeholder:'例如 kg、包、箱'}),field('min_stock','最低庫存','number',true,{placeholder:'預設 0'})]},
  'stock.usage':{title:'登錄食材耗用',fields:[field('location_id','門市','locations'),field('ingredient_id','食材','ingredients'),field('qty','耗用數量','number'),field('note','用途說明','textarea',false)]},
  'stock.scrap':{title:'報廢食材',fields:[field('location_id','門市','locations'),field('ingredient_id','食材','ingredients'),field('qty','報廢數量（最多三位小數）','number',true,{stockV4:true}),field('reason','報廢原因（必填、不可換行）','textarea',true,{stockV4:true})]},
  'stock.adjust':{title:'庫存調整',fields:[field('location_id','門市','locations'),field('ingredient_id','食材','ingredients'),field('qty_delta','調整量（正數增加、負數減少）','number',true,{stockV4:true}),field('reason','調整原因（必填、不可換行）','textarea',true,{stockV4:true})]},
@@ -168,7 +168,10 @@ function inputHtml(f){const req=f.required?'required':'',name=E(f.name),value=E(
  if(['role','locations','ingredients','users','training_courses','menu_dishes','received_orders'].includes(f.type)){const opts=options(f.type);return `<label>${label}<select name="${name}" ${req}><option value="">請選擇…</option>${opts.map(o=>`<option value="${E(o[0])}">${E(o[1])}</option>`).join('')}</select></label>`;}
  if(f.type==='textarea')return `<label class="full">${label}<textarea name="${name}" rows="3" ${req} ${f.stockV4?'maxlength="300"':''}></textarea></label>`;
  const step=f.type==='number'?(f.stockV4?(f.name==='qty_delta'?'step="0.001" min="-1000000" max="1000000"':'step="0.001" min="0.001" max="1000000"'):'step="any" min="0"'):'';
- return `<label>${label}<input name="${name}" type="${E(f.type)}" ${req} ${step} value="${value}"></label>`;
+ const placeholder=f.placeholder?` placeholder="${E(f.placeholder)}"`:'';
+ const hint=f.hint?`<small class="catalog-field-hint" id="record-hint-${name}">${E(f.hint)}</small>`:'';
+ const description=f.hint?` aria-label="${label}" aria-describedby="record-hint-${name}"`:'';
+ return `<label>${label}<input name="${name}" type="${E(f.type)}" ${req} ${step} value="${value}"${placeholder}${description}>${hint}</label>`;
 }
 function invalidateModalOpens(root){return (root.__openTicket=(root.__openTicket||0)+1);}
 async function showForm(action,id){

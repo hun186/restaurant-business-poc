@@ -128,3 +128,23 @@ test('Local stock.usage matches Native D1 three-place bounds and depletes fracti
     .get().n,2);
  }finally{db.close();}
 });
+
+test('local Owner can preserve legacy SKU in edits; changed SKU still requires valid code and current snapshot',()=>{
+ const {db,actor}=ready();
+ try{
+  const expected={sku:'舊 02',name:'飲料',unit:'箱',min_stock:1};
+  const id=command(db,actor,'ingredient.create',expected).id;
+  const changes={...expected,name:'雪碧',min_stock:2};
+  command(db,actor,'ingredient.update',{id,expected,changes});
+  assert.deepEqual({...db.prepare('SELECT sku,name,unit,min_stock FROM ingredients WHERE id=?').get(id)},changes);
+  expectFail(()=>command(db,actor,'ingredient.update',{id,expected:changes,changes:{...changes,sku:'新 03'}}),400);
+  const forged={...changes,sku:'偽造 舊碼'};
+  expectFail(()=>command(db,actor,'ingredient.update',{id,expected:forged,changes:{...forged,min_stock:3}}),409);
+  expectFail(()=>command(db,{...actor,role:'manager'},'ingredient.update',{id,expected:changes,changes:{...changes,sku:'NEW-02'}}),403);
+  command(db,actor,'ingredient.update',{id,expected:changes,changes:{...changes,sku:'NEW-02'}});
+  assert.equal(db.prepare('SELECT sku FROM ingredients WHERE id=?').get(id).sku,'NEW-02');
+  const audits=db.prepare("SELECT detail FROM audit_logs WHERE entity_id=? AND action='ingredient.update'").all(id);
+  assert.equal(audits.length,2);
+  assert(audits.map(r=>JSON.parse(r.detail)).some(r=>r.before.sku==='舊 02'&&r.after.sku==='NEW-02'));
+ }finally{db.close();}
+});

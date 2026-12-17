@@ -80,3 +80,18 @@ test('catalog accepts existing long store snapshot while limiting new names',asy
   {id:'l1',expected:{name},changes:{name:'新店'}});
  assert.throws(()=>n('location.update',{id:'l1',expected:{name},changes:{name}}));
 });
+
+test('legacy Local/Demo SKU may be explicitly preserved but not replaced with another invalid code',async()=>{
+ const {normalizeCatalogCommand:n}=await load;
+ for(const sku of ['舊料號','OLD CODE','舊 02']){
+  const expected={sku,name:'舊品名',unit:'箱',min_stock:1};
+  assert.equal(n('ingredient.create',expected).sku,sku);
+  const changes={...expected,name:'新品名',min_stock:2};
+  assert.deepEqual(n('ingredient.update',{id:'i-1',expected,changes}).changes,changes);
+  const {sku:ignored,...withoutSku}=changes;
+  assert.deepEqual(n('ingredient.update',{id:'i-1',expected,changes:withoutSku}).changes,withoutSku);
+  assert.equal(n('ingredient.update',{id:'i-1',expected,changes:{...changes,sku:'NEW-02'}}).changes.sku,'NEW-02');
+  for(const invalid of ['另一 舊碼','BAD CODE','', 'A\nB'])
+   assert.throws(()=>n('ingredient.update',{id:'i-1',expected,changes:{...changes,sku:invalid}}),/E_CATALOG_TEXT/);
+ }
+});

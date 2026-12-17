@@ -14,7 +14,7 @@
 | 食材 | `ingredient.create` | `ingredient.update` | `ingredient.active` | 不提供 |
 | 門市 | `location.create` | `location.update` | `location.active` | 不提供 |
 
-`update` 使用 `{id,expected,changes}`。食材 `expected` 包含 `sku/name/unit/min_stock`；`changes` 僅 `name/unit/min_stock`，SKU 是不變識別碼。門市 `expected={name}`、`changes={name}`。後端務必執行 **compare-and-set**，不接受資料過期後無聲覆寫。停用/恢復使用 `{id,expected_active,active}`，二者必須是數字 0/1 且不同；操作需交易、稽核且不可刪歷史交易與庫存流水。
+`update` 使用 `{id,expected,changes}`。食材 `expected` 包含 `sku/name/unit/min_stock`；`changes` 必須含 `name/unit/min_stock`，可選 `sku`（省略代表不變）；僅 Owner 可改 SKU，內部 `id` 永不變更。新代碼限 1–40 個英數、底線、點或連字號，跨啟用／停用食材均不得重複；以交易內 CAS 及前後值稽核保護。計量單位歷史限制不變。門市 `expected={name}`、`changes={name}`。後端務必執行 **compare-and-set**，不接受資料過期後無聲覆寫。停用/恢復使用 `{id,expected_active,active}`，二者必須是數字 0/1 且不同；操作需交易、稽核且不可刪歷史交易與庫存流水。
 
 ## 三平台後續接線規範
 
@@ -41,7 +41,7 @@
 
 ## Phase 3B（2026-11-10｜Native Owner 操作畫面）
 
-正式 Owner 清單在取得 `/api/native/status` 的 `catalog_write_enabled=true`、同源已驗證身分且 Role=owner 後，才顯示食材／門市列內的「編輯」「停用／恢復」。所有操作使用目前已授權載入（最多 500 筆）的真實 D1 列資料作 expected CAS 快照，編輯時 SKU 唯讀，停用需使用者明確確認；錯誤或未確認結果提醒先刷新，禁止假成功或無限重試。取消、導航、重新整理與登出會使前次 UI Revision 失效。
+正式 Owner 清單在取得 `/api/native/status` 的 `catalog_write_enabled=true`、同源已驗證身分且 Role=owner 後，才顯示食材／門市列內的「編輯」「停用／恢復」。所有操作使用目前已授權載入（最多 500 筆）的真實 D1 列資料作 expected CAS 快照，編輯時 Owner 可修改 SKU，停用需使用者明確確認；錯誤或未確認結果提醒先刷新，禁止假成功或無限重試。取消、導航、重新整理與登出會使前次 UI Revision 失效。
 
 正式 Owner 不引入 Demo Mock、localStorage/sessionStorage 或額外 Cookie；仍從原生 Session 記憶體 CSRF 使用同源 /api/catalog。當 Write Gate 關閉、登入未完成或 Role 非 Owner 時，表格沒有任何寫入按鈕。仍不提供永久刪除。
 
@@ -50,7 +50,7 @@
 
 ## Phase 4A（2026-11-10｜三平台主檔行為一致性回歸）
 
-針對真實差異，以三種**獨立執行環境的合成資料**驗證同一契約：本機 SQLite `command()`、Vercel 公開 Demo 的 VM/browser `/api/command`，以及 Cloudflare Native Worker 的 in-memory D1 adapter `/api/catalog`。既有三平台回歸已涵蓋 SKU 不可編、CAS 過期、停用後保留歷史與最後啟用門市。此次補強**已停用門市仍可更名**的跨平台行為：食材停用後仍不可編輯，門市更名採原始名稱 CAS，恢復不重置歷史。
+針對真實差異，以三種**獨立執行環境的合成資料**驗證同一契約：本機 SQLite `command()`、Vercel 公開 Demo 的 VM/browser `/api/command`，以及 Cloudflare Native Worker 的 in-memory D1 adapter `/api/catalog`。既有三平台回歸已涵蓋 舊版 SKU 不可編（本次已改為 Owner 可編、待完整驗收）、CAS 過期、停用後保留歷史與最後啟用門市。此次補強**已停用門市仍可更名**的跨平台行為：食材停用後仍不可編輯，門市更名採原始名稱 CAS，恢復不重置歷史。
 
 Vercel Demo 的 `location.create`／`ingredient.create` 現使用權威 `normalizeCatalogCommand` 驗證精確欄位、長度與必填項，並拒絕既有門市名稱與食材 SKU 重複；這些拒絕不得增加紀錄或稽核。Demo 中的合成測試以 Node VM 內存載入頁面 Mock，並以經檢查的同一模組副本提供瀏覽器 `import` 的測試替身，不做網路連線、Cloudflare 操作或真實 Login/Write。
 

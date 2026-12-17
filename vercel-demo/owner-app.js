@@ -486,7 +486,8 @@ function openCatalogEditor(entity,row,marker){
    form.append(labeledField(caption,input));return input;
  };
  const isStore=entity==='locations';
- if(!isStore)pane.append(el('p','食材代碼 '+row.sku+' 不可更改；已有庫存、叫貨、價格或配方紀錄時不可更換單位。'));
+ if(!isStore)pane.append(el('p','食材代碼可修改且不得重複；已有庫存、叫貨、價格或配方紀錄時不可更換單位。'));
+ const sku=isStore?null:field('食材代碼',row.sku,40);
  const name=field(isStore?'門市名稱':'食材名稱',row.name,isStore?60:120);
  let unit,minimum;
  if(!isStore){
@@ -504,7 +505,7 @@ function openCatalogEditor(entity,row,marker){
    const expected=isStore?{name:row.name}:
      {sku:row.sku,name:row.name,unit:row.unit,min_stock:row.min_stock};
    const changes=isStore?{name:name.value.trim()}:
-     {name:name.value.trim(),unit:unit.value.trim(),min_stock:Number(minimum.value)};
+     {sku:sku.value.trim(),name:name.value.trim(),unit:unit.value.trim(),min_stock:Number(minimum.value)};
    submit.disabled=true;
    const ok=await writeCatalog(action,{id:row.id,expected,changes},marker);
    if(!ok&&marker===revision)submit.disabled=false;

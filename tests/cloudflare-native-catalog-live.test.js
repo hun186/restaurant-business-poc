@@ -182,7 +182,19 @@ test('D1 catalog edit enforces snapshots, owner role and unit history protection
   assert.equal(f.db.prepare('SELECT unit FROM ingredients WHERE id=?').get(id).unit,'公斤');
   assert.equal(count(f.db,'stock_moves'),1);
   assert.equal((await f.write(owner,'ingredient.update',{
-    ...next,changes:{...next.changes,sku:'BAD'}})).status,400);
+    ...next,changes:{...next.changes,sku:'BAD!'}})).status,400);
+  const taken=await f.write(owner,'ingredient.create',{sku:'TAKEN',name:'其他',unit:'公斤'});
+  assert.equal(taken.status,200);
+  const rename={id,expected:next.expected,changes:{...next.expected,sku:'RICE-02'}};
+  assert.equal((await f.write(staff,'ingredient.update',rename)).status,403);
+  assert.equal((await f.write(owner,'ingredient.update',{...rename,changes:{...rename.changes,sku:'TAKEN'}})).status,409);
+  assert.equal((await f.write(owner,'ingredient.update',rename)).status,200);
+  assert.equal((await f.write(owner,'ingredient.update',rename)).status,409);
+  assert.equal(f.db.prepare('SELECT sku FROM ingredients WHERE id=?').get(id).sku,'RICE-02');
+  assert.equal(f.db.prepare('SELECT ingredient_id FROM stock_moves').get().ingredient_id,id);
+  const edits=f.db.prepare("SELECT detail FROM audit_logs WHERE action='ingredient.update'").all().map(x=>JSON.parse(x.detail));
+  assert.equal(edits.length,2);
+  assert(edits.some(x=>x.before.sku==='RICE_01'&&x.after.sku==='RICE-02'));
 });
 test('D1 ingredient active changes preserve ledger and block pending orders',async t=>{
   const f=await fixture(t),owner=await f.login('owner');

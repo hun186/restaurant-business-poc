@@ -138,7 +138,7 @@ const def={
  'user.create':{title:'新增員工帳號',fields:[field('username','登入帳號（英文與數字）'),field('display_name','員工姓名'),field('password','初始密碼（至少 12 字元）','password'),field('role','角色','role'),field('location_id','授權門市','locations')]},
  'task.create':{title:'新增工作',fields:[field('location_id','所屬門市','locations'),field('title','工作名稱'),field('due_date','期限','date',false),field('assigned_to','指派員工','users',false),field('description','工作說明','textarea',false)]},
  'ingredient.create':{title:'新增食材',fields:[field('sku','料號'),field('name','食材名稱'),field('unit','計量單位'),field('min_stock','安全庫存','number')]},
- 'ingredient.update':{title:'編輯食材',fields:[field('name','食材名稱'),field('unit','計量單位'),field('min_stock','安全庫存','number')]},
+ 'ingredient.update':{title:'編輯食材',fields:[field('sku','食材代碼'),field('name','食材名稱'),field('unit','計量單位'),field('min_stock','安全庫存','number')]},
  'stock.usage':{title:'登錄食材耗用',fields:[field('location_id','門市','locations'),field('ingredient_id','食材','ingredients'),field('qty','耗用數量','number'),field('note','用途說明','textarea',false)]},
  'stock.scrap':{title:'報廢食材',fields:[field('location_id','門市','locations'),field('ingredient_id','食材','ingredients'),field('qty','報廢數量（最多三位小數）','number',true,{stockV4:true}),field('reason','報廢原因（必填、不可換行）','textarea',true,{stockV4:true})]},
  'stock.adjust':{title:'庫存調整',fields:[field('location_id','門市','locations'),field('ingredient_id','食材','ingredients'),field('qty_delta','調整量（正數增加、負數減少）','number',true,{stockV4:true}),field('reason','調整原因（必填、不可換行）','textarea',true,{stockV4:true})]},
@@ -179,7 +179,7 @@ async function showForm(action,id){
  const entity=action.startsWith('ingredient.')?'ingredients':'locations';
  const snapshot=editing?(S.cache[entity]||[]).find(r=>r.id===id):null;
  if(editing&&!snapshot){toast('資料已變更，請先重新整理');return;}
- const d=editing?{...base,fields:base.fields.map(f=>({...f,value:snapshot[f.name]}))}:base;
+ const d=editing?{...base,fields:base.fields.filter(f=>f.name!=='sku'||S.me?.role==='owner').map(f=>({...f,value:snapshot[f.name]}))}:base;
  if(action==='stock.supplier_return')S.cache.stockV4Receipts=[];
  // Invalidate pending batch preview/create GETs *before* await getLists().
  const root=$('#modal-root'),ticket=invalidateModalOpens(root),epoch=S.authEpoch,userId=S.me?.id;
@@ -242,7 +242,7 @@ async function showForm(action,id){
     {sku:snapshot.sku,name:snapshot.name,unit:snapshot.unit,min_stock:Number(snapshot.min_stock)}:
     {name:snapshot.name};
    const changes=entity==='ingredients'?
-    {name:raw.name,unit:raw.unit,min_stock:Number(raw.min_stock)}:{name:raw.name};
+    {...(Object.hasOwn(raw,'sku')?{sku:raw.sku}:{}),name:raw.name,unit:raw.unit,min_stock:Number(raw.min_stock)}:{name:raw.name};
    data=normalizeCatalogCommand(action,{id,expected,changes});
   }
   await api('/api/command','POST',{action,data});close();const ownPassword=action==='user.password'&&id===S.me?.id;toast(ownPassword?'密碼已變更，請重新登入':'已成功儲存');if(ownPassword){S.me=null;S.csrf='';showAuth(true);}else await refresh();}catch(err){

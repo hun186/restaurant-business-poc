@@ -68,7 +68,7 @@
  const lName=id=>lookup('locations',id)?.name||'示範門市';
  const iName=id=>lookup('ingredients',id)?.name||'示範食材';
  const uName=id=>lookup('users',id)?.display_name||'示範員工';
- const log=(action,entity,id)=>{db.audit_logs.unshift({id:makeId(),at:new Date().toLocaleString('zh-TW'),actor_name:'展示業主',action:'demo.'+action,entity,entity_id:id,ip_address:'192.0.2.20',detail:'{"demo":true,"source_ip":"192.0.2.20"}'});};
+ const log=(action,entity,id,detail={})=>{db.audit_logs.unshift({id:makeId(),at:new Date().toLocaleString('zh-TW'),actor_name:'展示業主',action:'demo.'+action,entity,entity_id:id,ip_address:'192.0.2.20',detail:JSON.stringify({demo:true,source_ip:'192.0.2.20',...detail})});};
  const stockFor=(location_id,ingredient_id)=>db.stock.find(x=>x.location_id===location_id&&x.ingredient_id===ingredient_id);
  function changeStock(location_id,ingredient_id,delta,type,note,reference_id=null){
   const ing=lookup('ingredients',ingredient_id);
@@ -130,6 +130,9 @@
     if(group==='ingredients'&&row.active===0)throw Error('食材已停用，請先恢復');
     if(Object.keys(cmd.expected).some(k=>row[k]!==cmd.expected[k]))
       throw Error('資料已變更，請重新整理');
+    if(group==='ingredients'&&Object.hasOwn(cmd.changes,'sku')&&
+       db.ingredients.some(item=>item.id!==row.id&&item.sku===cmd.changes.sku))
+      throw Error('食材代碼已存在');
     if(group==='ingredients'&&row.unit!==cmd.changes.unit&&
        ['stock','stock_moves','purchase_orders','stocktakes','ingredient_prices','dish_ingredients']
        .some(key=>(db[key]||[]).some(item=>item.ingredient_id===row.id)))
@@ -157,6 +160,7 @@
      for(const item of values){
       if(group==='ingredients'&&item.ingredient_id===row.id){
        if('ingredient_name' in item)item.ingredient_name=row.name;
+       if('sku' in item&&'on_hand' in item)item.sku=row.sku;
        if('name' in item&&'on_hand' in item)item.name=row.name;
        if('min_stock' in item&&'on_hand' in item)item.min_stock=row.min_stock;
        if('unit' in item&&'on_hand' in item)item.unit=row.unit;
@@ -166,7 +170,9 @@
      }
     }
    }
-   log(action,group,row.id);save();return {id:row.id,active:row.active===0?0:1};
+   log(action,group,row.id,action.endsWith('.update')?
+     {before:cmd.expected,after:group==='ingredients'?{...cmd.changes,sku:row.sku}:cmd.changes}:{});
+   save();return {id:row.id,active:row.active===0?0:1};
   }
 
   if(action.startsWith('order.batch-')){

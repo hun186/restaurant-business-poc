@@ -13,10 +13,13 @@ export function validOwnerRelease(x){
 }
 export function installOwnerRelease({doc,win,fetchImpl,loadedUrl}){
  const status=doc.getElementById('native-release-status'),button=doc.getElementById('native-release-reload');
+ const shortcut=doc.getElementById('native-release-shortcut');
  if(!status||!button)return;
  const loaded=loadedOwnerVersion(loadedUrl);let latest=null,active=false;
  const label=loaded?'目前版本 '+loaded.slice(0,8):'目前版本未識別';
  status.textContent=label;button.disabled=false;
+ const showUpdate=available=>{if(shortcut){shortcut.hidden=!available;shortcut.disabled=!available;}};
+ showUpdate(false);
  const check=async()=>{
   if(active)return;active=true;
   try{
@@ -24,13 +27,14 @@ export function installOwnerRelease({doc,win,fetchImpl,loadedUrl}){
    if(!r.ok||!/^application\/json(?:;|$)/i.test(r.headers.get('content-type')||''))throw Error('VERSION_RESPONSE');
    const x=await r.json();if(!validOwnerRelease(x))throw Error('VERSION_RESPONSE');
    latest=x.version_id?.toLowerCase()??null;
+   showUpdate(!!latest&&!!loaded&&latest!==loaded);
    if(latest&&latest!==loaded)status.textContent=label+' · 有新版 '+latest.slice(0,8)+'，請完成目前操作後更新';
    else if(loaded&&latest===loaded&&x.created_at)status.textContent=label+' · 版本建立 '+new Date(x.created_at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+'（台灣時間）';
    else status.textContent=label+' · 版本資訊未提供';
-  }catch{status.textContent=label+' · 暫時無法確認新版';}
+  }catch{latest=null;showUpdate(false);status.textContent=label+' · 暫時無法確認新版';}
   finally{active=false;}
  };
- button.addEventListener('click',()=>{
+ const reload=()=>{
   if(Number(button.getAttribute('data-write-pending')||0)>0||doc.querySelector('dialog[open]')){
    win.alert('目前仍有交易或操作視窗，請先完成並確認結果，再更新版本。');return;
   }
@@ -39,7 +43,9 @@ export function installOwnerRelease({doc,win,fetchImpl,loadedUrl}){
   target.searchParams.set('reload',String(Date.now()));
   if(latest)target.searchParams.set('v',latest);
   win.location.replace(target.href);
- });
+ };
+ button.addEventListener('click',reload);
+ shortcut?.addEventListener('click',()=>{if(!shortcut.hidden&&!shortcut.disabled)reload();});
  win.addEventListener('pageshow',()=>{void check();});
  doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState==='visible')void check();});
  void check();

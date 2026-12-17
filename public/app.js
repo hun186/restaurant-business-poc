@@ -188,6 +188,17 @@ async function showForm(action,id){
  root.hidden=false;
  root.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="${E(d.title)}"><h2>${E(d.title)}</h2><p>儲存後立即更新資料，並寫入操作紀錄。</p><form id="record-form"><div class="form-grid">${d.fields.map(inputHtml).join('')}</div>${action==='stock.supplier_return'?'<div class="form-actions"><button type="button" class="btn ghost" id="find-stock-receipts">查詢已驗收叫貨單</button><span id="stock-receipt-hint" class="muted">請先選擇門市與食材，再查詢叫貨單</span></div>':''}<div class="form-actions"><button type="button" class="btn" id="cancel-modal">取消</button><button type="submit" class="btn primary">確認儲存</button></div></form></div>`;
  const close=()=>{invalidateModalOpens(root);root.hidden=true;root.innerHTML=''};$('#cancel-modal').addEventListener('click',close);
+ if(['order.create','price.record','order.receive'].includes(action)){
+  const form=$('#record-form'),supplier=form?.querySelector('[name="supplier"]');
+  if(supplier){const prior=action==='order.receive'?(S.cache.purchase_orders||[]).find(r=>r.id===id):null;
+   const scope=()=>({location:form.querySelector('[name="location_id"]')?.value||prior?.location_id||'',
+    ingredient:form.querySelector('[name="ingredient_id"]')?.value||prior?.ingredient_id||''});
+   const picker=globalThis.OrderBatchPresentation?.attachSupplierSearch(supplier,
+    ()=>[...(S.cache.purchase_orders||[]),...(can('manager')?(S.cache.ingredient_prices||[]):[])],scope,
+    ()=>root.__openTicket===ticket&&S.authEpoch===epoch&&S.me?.id===userId&&!root.hidden);
+   for(const name of ['location_id','ingredient_id'])form.querySelector('[name="'+name+'"]')?.addEventListener('change',()=>picker?.close());
+  }
+ }
  if(action==='stock.supplier_return'){
   let receiptTicket=0;
   const lookup=async()=>{

@@ -43,12 +43,17 @@ window.OrderBatchUI=(()=>{
    row.querySelector('.batch-remove').onclick=()=>row.remove();
    row.querySelector('.batch-supplier').addEventListener('input',()=>supplierEdited.add(row));
    node.querySelector('#batch-lines').appendChild(row);
+   row.supplierSearch=presentation.attachSupplierSearch(row.querySelector('.batch-supplier'),
+    ()=>[...catalog,...(S.cache?.purchase_orders||[])],
+    ()=>({location:node.querySelector('#batch-location').value,ingredient:row.querySelector('.batch-ingredient').value}),
+    ()=>ownsModal()&&!submitting);
    return row;
   };
   const fillSupplier=row=>{
    const k=row.querySelector('.batch-ingredient').value,l=node.querySelector('#batch-location').value;
    const recommended=catalog.find(x=>x.ingredient_id===k&&x.location_id===l)?.supplier||'';
    const input=row.querySelector('.batch-supplier');
+   row.supplierSearch?.close();
    if(!supplierEdited.has(row)||!input.value){input.value=recommended;supplierEdited.delete(row);}
    input.title=recommended?'歷史進價建議：'+recommended:'無最近有效供應商，請自行選擇';
   };

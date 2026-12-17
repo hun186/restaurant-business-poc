@@ -47,3 +47,11 @@
  .order-batch-dialog .batch-line button,.order-batch-dialog .native-batch-line button{grid-column:1/-1;justify-self:end}
  .order-batch-dialog .form-actions button,.order-batch-dialog .native-batch-actions button,.order-batch-dialog .form-actions a{flex:1 1 auto}
 }
+
+/* Scoped supplier picker, shared by order and price forms. */
+.supplier-search-panel{min-width:0;width:100%;box-sizing:border-box;border:1px solid #cbdedc;border-radius:8px;background:#fff;color:#173743;text-align:left;font-size:14px;font-weight:400}
+.supplier-search-panel[hidden]{display:none!important}
+.supplier-search-list{max-height:220px;overflow:auto;overscroll-behavior:contain}
+.supplier-search-option{padding:10px 12px;min-height:44px;box-sizing:border-box;cursor:pointer;overflow-wrap:anywhere;border-bottom:1px solid #eef2f3;display:flex;align-items:center}
+.supplier-search-option:hover,.supplier-search-option[aria-selected=true]{background:#dff4ef;color:#14594e}
+.supplier-search-hint{display:block;padding:8px 10px;color:#526a76;font-size:12px;line-height:1.5;overflow-wrap:anywhere}

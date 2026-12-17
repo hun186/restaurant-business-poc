@@ -55,3 +55,7 @@
 .supplier-search-option{padding:10px 12px;min-height:44px;box-sizing:border-box;cursor:pointer;overflow-wrap:anywhere;border-bottom:1px solid #eef2f3;display:flex;align-items:center}
 .supplier-search-option:hover,.supplier-search-option[aria-selected=true]{background:#dff4ef;color:#14594e}
 .supplier-search-hint{display:block;padding:8px 10px;color:#526a76;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+
+/* Anchor the floating dropdown to its own label; never increase form row height. */
+label.supplier-search-field{position:relative}
+.supplier-search-field>.supplier-search-panel{position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:20;box-shadow:0 8px 24px #17374326;}

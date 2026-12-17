@@ -124,10 +124,12 @@ test('supplier dropdown selects explicitly, permits free text and closes stale c
   addEventListener(k,f){this.handlers[k]=f},insertAdjacentElement(_,el){this.panel=el},
   dispatchEvent(e){this.handlers[e.type]?.(e)}};}
  const input=node(),doc={createElement:node,defaultView:{Event:class{constructor(type){this.type=type}}}};
+ const anchorClasses=new Set();input.parentElement={classList:{add:name=>anchorClasses.add(name)}};
  input.ownerDocument=doc;let live=true,store='a';
  const rows=[{location_id:'a',ingredient_id:'x',supplier:'統一食品'},
   {location_id:'a',ingredient_id:'y',supplier:'統一經銷'},{location_id:'b',ingredient_id:'x',supplier:'外店'}];
  const picker=p.attachSupplierSearch(input,()=>rows,()=>({location:store,ingredient:'x'}),()=>live);
+ assert(anchorClasses.has('supplier-search-field'),'picker anchors only its own field');
  const key=(key,extra={})=>{let prevented=false;input.handlers.keydown({key,preventDefault(){prevented=true},stopPropagation(){},...extra});return prevented;};
  input.handlers.focus();assert.equal(input.panel.hidden,false);
  assert.deepEqual(input.panel.children[0].children.map(x=>x.textContent),['統一食品','統一經銷']);
@@ -143,4 +145,17 @@ test('supplier dropdown selects explicitly, permits free text and closes stale c
  stale.handlers.click();assert.equal(input.value,'統一食品');
  assert.equal(key('Escape'),true);assert.equal(input.panel.hidden,true);
  input.handlers.focus();key('ArrowDown');store='a';key('Enter');assert.equal(input.value,'統一食品');assert.equal(input.panel.hidden,true);
+});
+
+test('supplier dropdown is anchored below the field outside flex and grid flow',()=>{
+ const css=read('public/order-batch-shared.css');
+ assert.equal(css,read('vercel-demo/order-batch-shared.css'));
+ assert.match(css,/label\.supplier-search-field\{position:relative\}/);
+ const floating=css.match(/\.supplier-search-field>\.supplier-search-panel\{([^}]+)\}/)?.[1]||'';
+ assert.match(floating,/position:absolute/);
+ assert.match(floating,/inset-inline:0/);
+ assert.match(floating,/top:calc\(100% \+ 4px\)/);
+ assert.match(floating,/z-index:20/);
+ assert.match(css,/\.supplier-search-panel\[hidden\]\{display:none!important\}/);
+ assert.match(css,/\.supplier-search-list\{max-height:220px;overflow:auto/);
 });

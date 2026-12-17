@@ -131,6 +131,8 @@
   if(!input||typeof input.insertAdjacentElement!=='function'||typeof input.setAttribute!=='function')return;
   const doc=input.ownerDocument,panel=doc.createElement('div'),list=doc.createElement('div'),hint=doc.createElement('small');
   panel.className='supplier-search-panel';panel.hidden=true;
+  // The label is the anchor; opening the picker must not resize its flex/grid row.
+  input.parentElement?.classList?.add('supplier-search-field');
   list.id='supplier-options-'+(++supplierSerial);list.className='supplier-search-list';
   list.setAttribute('role','listbox');list.setAttribute('aria-label','歷史供應商');
   hint.className='supplier-search-hint';panel.append(list,hint);input.insertAdjacentElement('afterend',panel);

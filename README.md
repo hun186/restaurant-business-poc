@@ -1,5 +1,7 @@
 # 餐廳好管家｜餐飲營運管理 PoC v0.1
 
+> 2026-12-17｜#306 正式 main 096bbe4，CI 5/5、1511/1511、Codex clean、Cloudflare Active Build 100% 與 main 相符（50006572035），公開唯讀驗證 50006571939 PASS。使用者實站回報供應商清單展開使 Flex 表單欄位底部對齊而上移；本次候選僅共用 UI 定位修正，以 label 作 anchor、清單 absolute 向下浮動，不改後端、資料、Gate 或排序。隔離 Chromium 合成樣式配置 12/12（1280/760/390/320 × panel/grid/batch），非完整三版或真實登入 UAT；待 Hosted CI、正式 Review、合併授權及實機驗收。
+
 > 2026-12-17｜整合 #304/#305：保留雙方候選及歷史；#304 Hosted CI 5/5，#305 原候選 1/5（兩項回歸），本整合修正後重新完整驗收，待正式獨立 Review 與發布閘門。
 
 > 2026-12-17｜食材代碼可編候選：Owner 可修改 SKU，內部 id、歷史關聯、計量單位限制、原有 Gate、權限、CAS 與原子稽核不變；三版同步，舊請求省略 SKU 相容；新增重複、非 Owner、歷史保全及稽核測試。待 npm run check、Hosted CI、正式 Code Review 及現場驗收；未合併、未部署、未寫 Production D1。

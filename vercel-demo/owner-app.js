@@ -268,7 +268,7 @@ function render(data){
 }
 
 
-async function priceActions(marker){
+async function priceActions(marker,history=[]){
   if(!priceWriteEnabled||!['owner','manager'].includes(role)||!csrf||
      marker!==revision)return;
   const epoch=authEpoch,token=csrf;
@@ -304,6 +304,9 @@ async function priceActions(marker){
     form.append(labeledField('門市',store),labeledField('食材',ingredient),
       labeledField('單價（元）',price),labeledField('計價單位（選填）',unit),
       labeledField('生效日期',date),labeledField('供應商（選填）',supplier),submit);
+    const picker=globalThis.OrderBatchPresentation?.attachSupplierSearch(supplier,()=>history,
+      ()=>({location:store.value,ingredient:ingredient.value}),()=>marker===revision&&liveAuth(epoch,token)&&priceWriteEnabled&&!submit.disabled);
+    for(const select of [store,ingredient])select.addEventListener('change',()=>picker?.close());
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       if(submit.disabled||marker!==revision||!liveAuth(epoch,token)||!priceWriteEnabled)return;
@@ -486,7 +489,8 @@ function openCatalogEditor(entity,row,marker){
    form.append(labeledField(caption,input));return input;
  };
  const isStore=entity==='locations';
- if(!isStore)pane.append(el('p','食材代碼 '+row.sku+' 不可更改；已有庫存、叫貨、價格或配方紀錄時不可更換單位。'));
+ if(!isStore)pane.append(el('p','食材代碼可修改且不得重複；已有庫存、叫貨、價格或配方紀錄時不可更換單位。'));
+ const sku=isStore?null:field('食材代碼',row.sku,40);
  const name=field(isStore?'門市名稱':'食材名稱',row.name,isStore?60:120);
  let unit,minimum;
  if(!isStore){
@@ -504,7 +508,7 @@ function openCatalogEditor(entity,row,marker){
    const expected=isStore?{name:row.name}:
      {sku:row.sku,name:row.name,unit:row.unit,min_stock:row.min_stock};
    const changes=isStore?{name:name.value.trim()}:
-     {name:name.value.trim(),unit:unit.value.trim(),min_stock:Number(minimum.value)};
+     {sku:sku.value.trim(),name:name.value.trim(),unit:unit.value.trim(),min_stock:Number(minimum.value)};
    submit.disabled=true;
    const ok=await writeCatalog(action,{id:row.id,expected,changes},marker);
    if(!ok&&marker===revision)submit.disabled=false;
@@ -589,6 +593,7 @@ async function writeOrder(action,data,marker){
 }
 async function orderActions(rows,marker){
   if(!orderWriteEnabled)return;
+  const epoch=authEpoch,token=csrf;
   const [stores,ingredients]=await Promise.all([
     api('/api/data?entity=locations',{signal:controller.signal}),
     api('/api/data?entity=ingredients',{signal:controller.signal})]);
@@ -615,6 +620,9 @@ async function orderActions(rows,marker){
   submit.type='submit';submit.disabled=!store.options.length||!ingredient.options.length;
   form.append(labeledField('門市',store),labeledField('食材',ingredient),
     labeledField('供應商',supplier),labeledField('數量',qty),submit);
+  const picker=globalThis.OrderBatchPresentation?.attachSupplierSearch(supplier,()=>rows,
+    ()=>({location:store.value,ingredient:ingredient.value}),()=>marker===revision&&liveAuth(epoch,token)&&orderWriteEnabled&&!submit.disabled);
+  for(const select of [store,ingredient])select.addEventListener('change',()=>picker?.close());
   form.addEventListener('submit',async ev=>{
     ev.preventDefault();
     if(marker!==revision||submit.disabled||!taskId.test(store.value)||!taskId.test(ingredient.value))return;
@@ -1262,7 +1270,7 @@ async function refresh(){
         onCapabilityChange:enabled=>{if(marker===revision&&liveAuth(epoch,token)){leaveWriteEnabled=enabled===true;syncView();}}});
       return;
     }
-   if(view==='ingredient_prices')await priceActions(marker);
+   if(view==='ingredient_prices')await priceActions(marker,data.rows);
     if(marker===revision)say('已取得授權範圍內的最新資料。');
   }catch(e){if(marker!==revision||e.name==='AbortError')return;
     if(e.status===401){showLogin('工作階段已失效，請重新登入。');return;}

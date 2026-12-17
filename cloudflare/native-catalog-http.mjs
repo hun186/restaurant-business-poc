@@ -151,11 +151,14 @@ async function mutateRecord(db,principal,cmd){
       args=[c.name,cmd.id,e.name,principal.id,principal.token_hash,now];
       detail={before:e.name,after:c.name};
     }else{
+      const sku=c.sku??e.sku;
       if(before.active!==1||before.sku!==e.sku||before.name!==e.name||
         before.unit!==e.unit||Number(before.min_stock)!==e.min_stock||
-        (before.name===c.name&&before.unit===c.unit&&
+        (before.sku===sku&&before.name===c.name&&before.unit===c.unit&&
           Number(before.min_stock)===c.min_stock))
         return reply(409,{code:'E_CONCURRENT_CHANGE'});
+      if(sku!==before.sku&&await db.prepare('SELECT id FROM ingredients WHERE sku=? AND id<>? LIMIT 1')
+        .bind(sku,cmd.id).first())return reply(409,{code:'E_CATALOG_DUPLICATE'});
       const unitChanged=before.unit!==c.unit;
       if(unitChanged){
         for(const ref of UNIT_REFERENCES){
@@ -164,14 +167,15 @@ async function mutateRecord(db,principal,cmd){
             return reply(409,{code:'E_CATALOG_UNIT_REFERENCED'});
         }
       }
-      sql='UPDATE ingredients SET name=?,unit=?,min_stock=? WHERE '+
+      sql='UPDATE ingredients SET sku=?,name=?,unit=?,min_stock=? WHERE '+
         'id=? AND sku=? AND name=? AND unit=? AND min_stock=? AND active=1 AND '+OWNER_LIVE+
+        ' AND NOT EXISTS(SELECT 1 FROM ingredients WHERE sku=? AND id<>?)'+
         (unitChanged?UNIT_REFERENCES.map(ref=>
           ' AND NOT EXISTS(SELECT 1 FROM '+ref+' WHERE ingredient_id=?)').join(''):'');
-      args=[c.name,c.unit,c.min_stock,cmd.id,e.sku,e.name,e.unit,e.min_stock,
-        principal.id,principal.token_hash,now,
+      args=[sku,c.name,c.unit,c.min_stock,cmd.id,e.sku,e.name,e.unit,e.min_stock,
+        principal.id,principal.token_hash,now,sku,cmd.id,
         ...(unitChanged?UNIT_REFERENCES.map(()=>cmd.id):[])];
-      detail={before:e,after:c};
+      detail={before:e,after:{...c,sku}};
     }
   }else{
     if(before.active!==cmd.expected_active)

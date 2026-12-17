@@ -114,5 +114,66 @@
   dialog.setAttribute('aria-label',title);message.setAttribute('role','status');message.setAttribute('aria-live','polite');
   dialog.append(heading,message,body);return {dialog,message,body};
  }
- root.OrderBatchPresentation=Object.freeze({lineText,detailModel,createForm,ingredientLabel,createLineHTML,createLineDOM,createFormHTML,createFormDOM,detailTableHTML,detailTableDOM,nativeDialogDOM});
+
+ // Only already-authorized history from the selected store; no network or storage.
+ function supplierChoices(rows,location,ingredient,keyword=''){
+  if(!location||!Array.isArray(rows))return [];
+  const q=String(keyword).normalize('NFKC').toLowerCase().trim();
+  const candidates=rows.filter(r=>r?.location_id===location&&typeof r.supplier==='string'&&
+   r.supplier.trim()&&r.supplier.trim().length<=120&&!/[\x00-\x1f\x7f]/.test(r.supplier))
+   .map((r,index)=>({name:r.supplier.trim(),same:r.ingredient_id===ingredient,
+    date:String(r.price_date||r.created_at||''),index}));
+  candidates.sort((a,b)=>Number(b.same)-Number(a.same)||b.date.localeCompare(a.date)||a.index-b.index);
+  return [...new Set(candidates.map(r=>r.name))].filter(s=>s.normalize('NFKC').toLowerCase().includes(q)).slice(0,40);
+ }
+ let supplierSerial=0;
+ function attachSupplierSearch(input,source,scope,alive=()=>true){
+  if(!input||typeof input.insertAdjacentElement!=='function'||typeof input.setAttribute!=='function')return;
+  const doc=input.ownerDocument,panel=doc.createElement('div'),list=doc.createElement('div'),hint=doc.createElement('small');
+  panel.className='supplier-search-panel';panel.hidden=true;
+  list.id='supplier-options-'+(++supplierSerial);list.className='supplier-search-list';
+  list.setAttribute('role','listbox');list.setAttribute('aria-label','歷史供應商');
+  hint.className='supplier-search-hint';panel.append(list,hint);input.insertAdjacentElement('afterend',panel);
+  input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
+  input.setAttribute('aria-controls',list.id);input.setAttribute('aria-expanded','false');
+  input.setAttribute('autocomplete','off');input.placeholder='輸入供應商名稱或關鍵字';
+  let matches=[],cursor=-1,opened=false,generation=0,renderedScope=null;
+  const allowed=()=>alive()&&input.isConnected&&!input.disabled;
+  const close=()=>{generation++;opened=false;matches=[];cursor=-1;renderedScope=null;panel.hidden=true;list.replaceChildren();
+   hint.textContent='';input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');};
+  const choose=i=>{const now=scope();if(!allowed()||!opened||!matches[i]||!renderedScope||now.location!==renderedScope.location||now.ingredient!==renderedScope.ingredient){close();return;}
+   input.value=matches[i];close();input.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));close();};
+  const highlight=()=>{for(let i=0;i<list.children.length;i++){
+   list.children[i].setAttribute('aria-selected',String(i===cursor));
+   if(i===cursor){input.setAttribute('aria-activedescendant',list.children[i].id);
+    list.children[i].scrollIntoView?.({block:'nearest'});}
+  }};
+  const render=(all=false)=>{if(!allowed()){close();return;}
+   const s=scope(),ticket=++generation;renderedScope={location:s.location,ingredient:s.ingredient};matches=supplierChoices(source(),s.location,s.ingredient,all?'':input.value);
+   list.replaceChildren();cursor=-1;input.removeAttribute('aria-activedescendant');
+   matches.forEach((name,i)=>{const option=doc.createElement('div');
+    option.id=list.id+'-'+i;option.className='supplier-search-option';option.textContent=name;
+    option.setAttribute('role','option');option.setAttribute('aria-selected','false');
+    option.addEventListener('pointerdown',e=>e.preventDefault());
+    option.addEventListener('mousedown',e=>e.preventDefault());
+    option.addEventListener('click',()=>{const now=scope();if(ticket===generation&&now.location===s.location&&now.ingredient===s.ingredient)choose(i);});list.append(option);});
+   hint.textContent=!s.location?'請先選擇門市':matches.length?
+    '選取歷史名稱，或自行輸入新供應商（最多顯示 40 家）':'沒有相符歷史名稱，可直接輸入新供應商';
+   opened=true;panel.hidden=false;input.setAttribute('aria-expanded','true');};
+  input.addEventListener('focus',()=>render(true));
+  input.addEventListener('click',()=>{if(!opened)render(true);});
+  input.addEventListener('input',()=>render(false));
+  input.addEventListener('blur',close);
+  input.addEventListener('keydown',e=>{
+   if(e.isComposing||e.keyCode===229)return;
+   if(e.key==='Escape'&&opened){e.preventDefault();e.stopPropagation();close();return;}
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    if(!opened)render(true);if(!matches.length)return;e.preventDefault();
+    cursor=e.key==='ArrowDown'?Math.min(cursor+1,matches.length-1):Math.max(cursor-1,0);highlight();
+   }else if(e.key==='Enter'&&opened&&cursor>=0){e.preventDefault();choose(cursor);}
+  });
+  return {close};
+ }
+
+ root.OrderBatchPresentation=Object.freeze({supplierChoices,attachSupplierSearch,lineText,detailModel,createForm,ingredientLabel,createLineHTML,createLineDOM,createFormHTML,createFormDOM,detailTableHTML,detailTableDOM,nativeDialogDOM});
 })(globalThis);

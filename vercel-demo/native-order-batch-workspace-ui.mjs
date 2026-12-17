@@ -92,18 +92,19 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
  if(!current())return;
  const {form,store,linePane,add:addButton,suggest,cancel:cancelCreate,submit,hint}=presentation.createFormDOM(document,storeRows);
  const stockById=new Map(ingRows.map(r=>[r.id,r]));
- let catalog=new Map(),catalogStore='';
- const fill=line=>{if(catalogStore!==store.value)return;const recommended=catalog.get(line.ingredient.value)||'';
+ let catalog=new Map(),catalogStore='',suggestionRows=[];
+ const fill=line=>{line.picker?.close();if(catalogStore!==store.value)return;const recommended=catalog.get(line.ingredient.value)||'';
   if(!line.edited||!line.supplier.value){line.supplier.value=recommended;line.edited=false;}
   line.supplier.title=recommended?'歷史供應商建議：'+recommended:'請手動確認供應商';};
  const reload=async()=>{
-  const location=store.value,ticket=++suggestTicket;catalog=new Map();catalogStore='';
+  const location=store.value,ticket=++suggestTicket;catalog=new Map();catalogStore='';suggestionRows=[];
+  for(const l of lines)l.picker?.close();
   if(!id(location))return;
   try{const r=await api('/api/order-batch/suggestions?location_id='+encodeURIComponent(location),{signal});
    if(!alive()||activeDialog!==createModal||ticket!==suggestTicket||store.value!==location)return;
    if(r?.mode!=='native_d1'||!Array.isArray(r.rows)||r.rows.length>500||typeof r.truncated!=='boolean'||
     !r.rows.every(x=>id(x.ingredient_id)&&x.location_id===location&&txt(x.supplier,120)))throw Error('E_SUGGESTIONS');
-   catalog=new Map(r.rows.map(x=>[x.ingredient_id,x.supplier]));catalogStore=location;
+   catalog=new Map(r.rows.map(x=>[x.ingredient_id,x.supplier]));catalogStore=location;suggestionRows=r.rows;
    lines.forEach(fill);if(r.truncated)report('供應商建議最多 500 筆，未顯示者請手動輸入。');
   }catch(e){if(alive()&&ticket===suggestTicket)failure(e);}
  };
@@ -116,7 +117,10 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
   controls.push(ingredient,amount,supplier,remove);privateInputs.push(ingredient,amount,supplier);
   supplier.addEventListener('input',()=>{if(alive()&&activeDialog===createModal)line.edited=true;});
   ingredient.addEventListener('change',()=>{if(!alive()||activeDialog!==createModal)return;line.edited=false;supplier.value='';fill(line);});
-  linePane.append(box);lines.push(line);return line;
+  linePane.append(box);lines.push(line);
+  line.picker=presentation.attachSupplierSearch(supplier,()=>[...(Array.isArray(rows)?rows:[]),...suggestionRows],
+   ()=>({location:store.value,ingredient:ingredient.value}),()=>alive()&&activeDialog===createModal);
+  return line;
  };
  store.addEventListener('change',()=>{if(!alive()||activeDialog!==createModal)return;stockTicket++;
   for(const l of lines){l.edited=false;l.supplier.value='';}return reload();});
@@ -147,7 +151,7 @@ export async function renderNativeOrderBatchWorkspace({pane,api,role,signal,live
    (a,k)=>validBatchCreateReceipt(a,k,items),'確定依供應商建立 '+items.length+' 個品項的叫貨單？');
  });
  createModal.body.append(hint,form);
- function resetCreate(){for(const l of lines){for(const n of [l.ingredient,l.amount,l.supplier,l.remove]){n.value='';n.disabled=true;detach(controls,n);detach(privateInputs,n);}}lines.length=0;linePane.replaceChildren();store.value='';catalog=new Map();catalogStore='';}
+ function resetCreate(){for(const l of lines){for(const n of [l.ingredient,l.amount,l.supplier,l.remove]){n.value='';n.disabled=true;detach(controls,n);detach(privateInputs,n);}}lines.length=0;linePane.replaceChildren();store.value='';catalog=new Map();catalogStore='';suggestionRows=[];}
  const start=button('＋ 多品項叫貨／依供應商分單',async()=>{if(!show(createModal))return;resetCreate();add();if(storeRows.length===1){store.value=storeRows[0].id;await reload();}});start.className='native-batch-primary';controls.push(start);
  const open=async number=>{
   if(!alive()||!GROUP.test(number)||!show(detailModal))return;

@@ -23,7 +23,7 @@ test('local SQLite ingredient edit preserves SKU, rejects stale state and audits
   const row=db.prepare('SELECT * FROM ingredients WHERE id=?').get(id);
   assert.deepEqual([row.sku,row.name,row.unit,row.min_stock],['TEST-A','白米','公斤',2]);
   expectFail(()=>command(db,actor,'ingredient.update',data),409);
-  expectFail(()=>command(db,actor,'ingredient.update',{id,expected:{...expected,name:'白米',unit:'公斤',min_stock:2},changes:{sku:'DIFFERENT',name:'米',unit:'kg',min_stock:1}}),400);
+  expectFail(()=>command(db,actor,'ingredient.update',{id,expected:{...expected,name:'白米',unit:'公斤',min_stock:2},changes:{sku:'BAD!',name:'米',unit:'kg',min_stock:1}}),400);
   const audit=db.prepare("SELECT action,detail FROM audit_logs WHERE entity_id=? AND action='ingredient.update'").all(id);
   assert.equal(audit.length,1);
   assert.equal(JSON.parse(audit[0].detail).after.name,'白米');
@@ -42,6 +42,19 @@ test('local SQLite deactivates/reenables ingredient without deleting ledger; sta
    id:ing,expected:before,changes:{name:'茶',unit:'g',min_stock:0}
   }),409);
   assert.equal(db.prepare('SELECT unit FROM ingredients WHERE id=?').get(ing).unit,'包');
+  const other=command(db,actor,'ingredient.create',{sku:'TAKEN',name:'其他',unit:'包',min_stock:0}).id;
+  const update={id:ing,expected:before,changes:{...before,sku:'NEW-B'}};
+  expectFail(()=>command(db,{...actor,role:'manager'},'ingredient.update',update),403);
+  expectFail(()=>command(db,actor,'ingredient.update',{...update,changes:{...before,sku:'TAKEN'}}),409);
+  command(db,actor,'ingredient.update',update);
+  assert.equal(db.prepare('SELECT sku FROM ingredients WHERE id=?').get(ing).sku,'NEW-B');
+  assert.equal(db.prepare('SELECT sku FROM ingredients WHERE id=?').get(other).sku,'TAKEN');
+  assert.equal(db.prepare('SELECT ingredient_id FROM stock_moves WHERE id=?').get(move).ingredient_id,ing);
+  const edits=db.prepare("SELECT detail FROM audit_logs WHERE action='ingredient.update' AND entity_id=?").all(ing);
+  assert.equal(edits.length,1);
+  assert.equal(JSON.parse(edits[0].detail).before.sku,'B');
+  assert.equal(JSON.parse(edits[0].detail).after.sku,'NEW-B');
+  expectFail(()=>command(db,actor,'ingredient.update',update),409);
   command(db,actor,'ingredient.active',{id:ing,expected_active:1,active:0});
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM stock_moves WHERE id=?').get(move).n,1);
   expectFail(()=>command(db,{...actor,role:'staff'},'ingredient.active',{id:ing,expected_active:0,active:1}),403);
@@ -113,5 +126,25 @@ test('Local stock.usage matches Native D1 three-place bounds and depletes fracti
     .get(ingredient).n,2);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action='stock.usage'")
     .get().n,2);
+ }finally{db.close();}
+});
+
+test('local Owner can preserve legacy SKU in edits; changed SKU still requires valid code and current snapshot',()=>{
+ const {db,actor}=ready();
+ try{
+  const expected={sku:'舊 02',name:'飲料',unit:'箱',min_stock:1};
+  const id=command(db,actor,'ingredient.create',expected).id;
+  const changes={...expected,name:'雪碧',min_stock:2};
+  command(db,actor,'ingredient.update',{id,expected,changes});
+  assert.deepEqual({...db.prepare('SELECT sku,name,unit,min_stock FROM ingredients WHERE id=?').get(id)},changes);
+  expectFail(()=>command(db,actor,'ingredient.update',{id,expected:changes,changes:{...changes,sku:'新 03'}}),400);
+  const forged={...changes,sku:'偽造 舊碼'};
+  expectFail(()=>command(db,actor,'ingredient.update',{id,expected:forged,changes:{...forged,min_stock:3}}),409);
+  expectFail(()=>command(db,{...actor,role:'manager'},'ingredient.update',{id,expected:changes,changes:{...changes,sku:'NEW-02'}}),403);
+  command(db,actor,'ingredient.update',{id,expected:changes,changes:{...changes,sku:'NEW-02'}});
+  assert.equal(db.prepare('SELECT sku FROM ingredients WHERE id=?').get(id).sku,'NEW-02');
+  const audits=db.prepare("SELECT detail FROM audit_logs WHERE entity_id=? AND action='ingredient.update'").all(id);
+  assert.equal(audits.length,2);
+  assert(audits.map(r=>JSON.parse(r.detail)).some(r=>r.before.sku==='舊 02'&&r.after.sku==='NEW-02'));
  }finally{db.close();}
 });

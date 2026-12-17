@@ -17,7 +17,7 @@ test('one contract defines stable, non-destructive catalog actions for all deplo
  }
  assert.throws(()=>operationFor('users','setActive'),/E_CATALOG_ACTION/);
 });
-test('shared contract validates exact keys, immutable SKU, CAS snapshot and active transition',async()=>{
+test('shared contract validates exact keys, optional SKU edit, CAS snapshot and active transition',async()=>{
  const {normalizeCatalogCommand:n}=await load;
  const ingredient={sku:' A-01 ',name:' 烏龍茶 ',unit:'包',min_stock:0};
  assert.deepEqual(n('ingredient.create',ingredient),
@@ -31,8 +31,14 @@ test('shared contract validates exact keys, immutable SKU, CAS snapshot and acti
  }),{id:'l-1',expected:{name:'A店'},changes:{name:'B店'}});
  assert.deepEqual(n('ingredient.active',{id:'i-1',expected_active:1,active:0}),
   {id:'i-1',expected_active:1,active:0});
+ assert.equal(n('ingredient.update',{
+  id:'i-1',expected:ingredient,changes:{sku:' EDIT ',name:'紅茶',unit:'包',min_stock:2}
+ }).changes.sku,'EDIT');
  assert.throws(()=>n('ingredient.update',{
-  id:'i-1',expected:ingredient,changes:{sku:'EDIT',name:'紅茶',unit:'包',min_stock:2}
+  id:'i-1',expected:ingredient,changes:{sku:'BAD!',name:'紅茶',unit:'包',min_stock:2}
+ }),/E_CATALOG_TEXT/);
+ assert.throws(()=>n('ingredient.update',{
+  id:'i-1',expected:ingredient,changes:{id:'OTHER',sku:'EDIT',name:'紅茶',unit:'包',min_stock:2}
  }),/E_CATALOG_FIELDS/);
  for(const payload of [
   {sku:'T',name:'X',unit:'kg',min_stock:-1},
@@ -73,4 +79,19 @@ test('catalog accepts existing long store snapshot while limiting new names',asy
  assert.deepEqual(n('location.update',{id:'l1',expected:{name},changes:{name:'新店'}}),
   {id:'l1',expected:{name},changes:{name:'新店'}});
  assert.throws(()=>n('location.update',{id:'l1',expected:{name},changes:{name}}));
+});
+
+test('legacy Local/Demo SKU may be explicitly preserved but not replaced with another invalid code',async()=>{
+ const {normalizeCatalogCommand:n}=await load;
+ for(const sku of ['舊料號','OLD CODE','舊 02']){
+  const expected={sku,name:'舊品名',unit:'箱',min_stock:1};
+  assert.equal(n('ingredient.create',expected).sku,sku);
+  const changes={...expected,name:'新品名',min_stock:2};
+  assert.deepEqual(n('ingredient.update',{id:'i-1',expected,changes}).changes,changes);
+  const {sku:ignored,...withoutSku}=changes;
+  assert.deepEqual(n('ingredient.update',{id:'i-1',expected,changes:withoutSku}).changes,withoutSku);
+  assert.equal(n('ingredient.update',{id:'i-1',expected,changes:{...changes,sku:'NEW-02'}}).changes.sku,'NEW-02');
+  for(const invalid of ['另一 舊碼','BAD CODE','', 'A\nB'])
+   assert.throws(()=>n('ingredient.update',{id:'i-1',expected,changes:{...changes,sku:invalid}}),/E_CATALOG_TEXT/);
+ }
 });

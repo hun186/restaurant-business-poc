@@ -1,5 +1,7 @@
 # 餐廳好管家 Project Profile
 
+> 2026-12-17｜食材代碼可編候選：Owner 可修改 SKU，內部 id、歷史關聯、計量單位限制、原有 Gate、權限、CAS 與原子稽核不變；三版同步，舊請求省略 SKU 相容；新增重複、非 Owner、歷史保全及稽核測試。待 npm run check、Hosted CI、正式 Code Review 及現場驗收；未合併、未部署、未寫 Production D1。
+
 > **2026-11-10 現行主線**：#161（Cloudflare D1 主檔後端 CAS）與 #162（Native Owner 正式操作 UI）已 Merge，main `a488764ce68f0ea12e3b66ab4d18c6fe044e98ae`，主線 Verify #42726379418 已完成成功。Phase 4A 是三平台 CRUD 合成回歸與 Demo 行為差異修復（新增主檔欄位／重複檢查、停用門市更名），非正式雲端上線驗收。尚需 Operator 受控實機 UAT；Production Login/Write Gates 維持關閉。任何 CI/Review 都必須比對最新 PR HEAD，不能據舊紀錄自動宣稱完成。
 
 

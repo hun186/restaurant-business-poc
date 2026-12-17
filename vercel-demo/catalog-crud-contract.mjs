@@ -44,7 +44,10 @@ const bit=v=>{
   return v;
 };
 const fields=(resource,data,variant)=>{
-  const required=variant==='update'?resource.editable:resource.fields;
+  // Older clients may omit SKU on edit; omission means keep the current code.
+  const required=variant==='update'?
+    (resource===CATALOG_RESOURCES.ingredients&&object(data)&&hasOwn(data,'sku')?
+      ['sku',...resource.editable]:resource.editable):resource.fields;
   exact(data,required);
   const out={};
   for(const k of required){
@@ -68,7 +71,12 @@ export function normalizeCatalogCommand(action,payload){
     exact(payload,['id','expected','changes']);
     const expected=fields(resource,payload.expected,'snapshot');
     const changes=fields(resource,payload.changes,'update');
-    // Updates must not silently change the immutable ingredient SKU.
+    // Preserve legacy Local/Demo codes when explicitly resubmitted unchanged.
+    // A genuinely new code must match the new-code policy; the backend still
+    // verifies expected against the stored row, Owner authority and uniqueness.
+    if(resource===CATALOG_RESOURCES.ingredients&&hasOwn(changes,'sku')&&
+       changes.sku!==expected.sku&&!/^[A-Za-z0-9_.-]{1,40}$/.test(changes.sku))
+      throw Error('E_CATALOG_TEXT');
     return {id:id(payload.id),expected,changes};
   }
   exact(payload,['id','expected_active','active']);

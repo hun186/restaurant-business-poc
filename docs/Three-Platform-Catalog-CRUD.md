@@ -14,7 +14,7 @@
 | 食材 | `ingredient.create` | `ingredient.update` | `ingredient.active` | 不提供 |
 | 門市 | `location.create` | `location.update` | `location.active` | 不提供 |
 
-`update` 使用 `{id,expected,changes}`。食材 `expected` 包含 `sku/name/unit/min_stock`；`changes` 僅 `name/unit/min_stock`，SKU 是不變識別碼。門市 `expected={name}`、`changes={name}`。後端務必執行 **compare-and-set**，不接受資料過期後無聲覆寫。停用/恢復使用 `{id,expected_active,active}`，二者必須是數字 0/1 且不同；操作需交易、稽核且不可刪歷史交易與庫存流水。
+`update` 使用 `{id,expected,changes}`。食材 `expected` 包含 `sku/name/unit/min_stock`；`changes` 必須含 `name/unit/min_stock`，可選 `sku`（省略代表不變）；僅 Owner 可改 SKU，內部 `id` 永不變更。新代碼限 1–40 個英數、底線、點或連字號，跨啟用／停用食材均不得重複；以交易內 CAS 及前後值稽核保護。計量單位歷史限制不變。門市 `expected={name}`、`changes={name}`。後端務必執行 **compare-and-set**，不接受資料過期後無聲覆寫。停用/恢復使用 `{id,expected_active,active}`，二者必須是數字 0/1 且不同；操作需交易、稽核且不可刪歷史交易與庫存流水。
 
 ## 三平台後續接線規範
 
@@ -41,7 +41,7 @@
 
 ## Phase 3B（2026-11-10｜Native Owner 操作畫面）
 
-正式 Owner 清單在取得 `/api/native/status` 的 `catalog_write_enabled=true`、同源已驗證身分且 Role=owner 後，才顯示食材／門市列內的「編輯」「停用／恢復」。所有操作使用目前已授權載入（最多 500 筆）的真實 D1 列資料作 expected CAS 快照，編輯時 SKU 唯讀，停用需使用者明確確認；錯誤或未確認結果提醒先刷新，禁止假成功或無限重試。取消、導航、重新整理與登出會使前次 UI Revision 失效。
+正式 Owner 清單在取得 `/api/native/status` 的 `catalog_write_enabled=true`、同源已驗證身分且 Role=owner 後，才顯示食材／門市列內的「編輯」「停用／恢復」。所有操作使用目前已授權載入（最多 500 筆）的真實 D1 列資料作 expected CAS 快照，編輯時 Owner 可修改 SKU，停用需使用者明確確認；錯誤或未確認結果提醒先刷新，禁止假成功或無限重試。取消、導航、重新整理與登出會使前次 UI Revision 失效。
 
 正式 Owner 不引入 Demo Mock、localStorage/sessionStorage 或額外 Cookie；仍從原生 Session 記憶體 CSRF 使用同源 /api/catalog。當 Write Gate 關閉、登入未完成或 Role 非 Owner 時，表格沒有任何寫入按鈕。仍不提供永久刪除。
 
@@ -50,7 +50,7 @@
 
 ## Phase 4A（2026-11-10｜三平台主檔行為一致性回歸）
 
-針對真實差異，以三種**獨立執行環境的合成資料**驗證同一契約：本機 SQLite `command()`、Vercel 公開 Demo 的 VM/browser `/api/command`，以及 Cloudflare Native Worker 的 in-memory D1 adapter `/api/catalog`。既有三平台回歸已涵蓋 SKU 不可編、CAS 過期、停用後保留歷史與最後啟用門市。此次補強**已停用門市仍可更名**的跨平台行為：食材停用後仍不可編輯，門市更名採原始名稱 CAS，恢復不重置歷史。
+針對真實差異，以三種**獨立執行環境的合成資料**驗證同一契約：本機 SQLite `command()`、Vercel 公開 Demo 的 VM/browser `/api/command`，以及 Cloudflare Native Worker 的 in-memory D1 adapter `/api/catalog`。既有三平台回歸已涵蓋 舊版 SKU 不可編（本次已改為 Owner 可編、待完整驗收）、CAS 過期、停用後保留歷史與最後啟用門市。此次補強**已停用門市仍可更名**的跨平台行為：食材停用後仍不可編輯，門市更名採原始名稱 CAS，恢復不重置歷史。
 
 Vercel Demo 的 `location.create`／`ingredient.create` 現使用權威 `normalizeCatalogCommand` 驗證精確欄位、長度與必填項，並拒絕既有門市名稱與食材 SKU 重複；這些拒絕不得增加紀錄或稽核。Demo 中的合成測試以 Node VM 內存載入頁面 Mock，並以經檢查的同一模組副本提供瀏覽器 `import` 的測試替身，不做網路連線、Cloudflare 操作或真實 Login/Write。
 
@@ -63,3 +63,5 @@ Phase 4A 第一輪正式 Codex Review 另指出 Vercel Demo 新增食材表單�
 使用者暫時無法操作實機，因此先補強 **真實 Owner 瀏覽器端非同步寫入**，不變更正式授權或資料。過去任一工作／主檔／叫貨／盤點／維修 POST 在使用者已登出並重新登入後才返回 401、409 或成功時，前端可能將舊 Session 結果套用到新 Session（例如錯誤要求重新登入，或以新 Session 刷新資料）。現為每次已驗證的身分建立單調遞增 `authEpoch`，在請求發出時綁定 Epoch + CSRF，回應時確認同一身分；若身分已切換，**忽略舊回應的 UI 效果**。另外寫入按鈕／表單需要相同渲染 `revision`，不得從切換後已移除的 DOM 發出新操作；同身分導覽變更後，舊 POST 不會替目前畫面觸發多餘刷新。
 
 所有原生 API 仍由後端檢查 Cookie Session／CSRF／RBAC／Gate／交易一致性。此修正只影響瀏覽器接收舊回應時的行為，**不代表能取消已提交的伺服器交易**，也不代表正式 Owner 登出或 Cloudflare 上線 UAT 已完成。新增 Node VM 合成測，直接執行正式 UI 原始碼中的五類寫入函式，模擬遲到 401／成功以及新 Session 行為，不用外部網路、帳密或 D1。正式 Production Gate、Secrets、Worker、D1 Schema、資料與部署一律不修改。
+
+- 2026-12-17｜#306 P2 相容修正：Local/Demo 既有 SKU 可能含中文或空格；編輯時原樣保留（含明確回傳相同 SKU）仍合法，新代碼才須符合英數格式。後端仍以實際儲存值核對 CAS，Owner 權限與唯一性不變。Native 原有輸入約束不變。

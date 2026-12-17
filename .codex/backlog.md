@@ -1,5 +1,13 @@
 # Backlog
 
+> 2026-12-17｜#306 初次整合 CI 5/5 PASS，Codex P2 #4958854136 指出舊 SKU 相容性；定向修正只限制實際變更的新代碼，新增共用契約及本機持久化回歸測試，待新 HEAD CI／獨立複審。未合併、未部署。
+
+> 2026-12-17｜整合 #304/#305：保留雙方候選及歷史；#304 Hosted CI 5/5，#305 原候選 1/5（兩項回歸），本整合修正後重新完整驗收，待正式獨立 Review 與發布閘門。
+
+> 2026-12-17｜食材代碼可編候選：Owner 可修改 SKU，內部 id、歷史關聯、計量單位限制、原有 Gate、權限、CAS 與原子稽核不變；三版同步，舊請求省略 SKU 相容；新增重複、非 Owner、歷史保全及稽核測試。待 npm run check、Hosted CI、正式 Code Review 及現場驗收；未合併、未部署、未寫 Production D1。
+
+> 2026-12-17｜供應商關鍵字搜尋（獨立候選）：三版共用可輸入、可篩選、可鍵盤選取的下拉元件，套用單品項、多品項、歷史進價及有供應商欄位的驗收表單；同門市、同食材優先，去重，允許手動輸入。資料限既有已授權可見歷史及原有進價推薦，不保證完整歷史（原 API 可能限制 500 筆，選單最多 40 家）；無新 API／Schema／Gate，未部署或寫正式資料。待完整 Hosted CI、正式 Review 及手機 UAT；與 #304 獨立分支，合併需重驗共用檔案。
+
 > **2026-12-06｜#294/#284 後續交付（程式完成，現場待驗）**：#295–#300 已合併；功能 main `ebc4da7927171b9fb859a8f49ee61e2cd3835c9a`、Main Verify #47541107840 5/5 PASS。後續不再拆 UI 小 PR；依 `docs/Cloudflare-Native-Order-Batch-Release-Handoff.md` 完成版本/備份/回復核對、隔離 D1 及三版完整 PC/mobile UAT，證明操作一致性及 Native 安全契約。正式部署、Gate 變更、真實 D1 寫入另需明確授權。既有 #34/#46/#31 限制保留；不將 CI 或元件測試視為現場結案。
 
 > **2026-11-20 #212/#176 D1 Stock-v4 versioned migration ledger fix (PR pending)**: Existing v4 encrypted operational backup verifier from #239 expected 2 D1 migration records, but a correctly versioned 0004 migration adds a third record. This fixes offline v4 acceptance to require **exact** id=3/name=0004_stock_move_kinds.sql (while retaining cloud_schema_contract=3 and unchanged v3 2-record legacy), checks byte-identical v4 SQL in isolated non-active opt-in candidate folder against Local/D1 proposals, and rejects v4 markers without migration receipt / v3 claiming v4 / forged ledger. Synthetic full-history conservation, rollback and AES archive tests. Does NOT place SQL in active cloudflare/migrations, run migrations, touch Production D1, Gate/Secret, or deploy. Operator D1 restore/remote transaction verification and release authorization still separate.

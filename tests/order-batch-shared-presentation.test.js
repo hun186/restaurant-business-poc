@@ -98,3 +98,49 @@ test('all three pages load identical scoped dialog CSS after platform styles',()
  assert.equal(shell.dialog['aria-label'],'建立叫貨');assert.equal(shell.message['aria-live'],'polite');
  assert.match(p.detailTableHTML({states:[],rows:[]},false,'2026-12-05'),/order-batch-table-wrap/);
 });
+
+test('supplier search is store-scoped, ingredient-ranked, deduplicated and keyword filtered',()=>{
+ const ctx=vm.createContext({});vm.runInContext(read('public/order-batch-presentation.js'),ctx);
+ const p=ctx.OrderBatchPresentation,rows=[
+  {location_id:'a',ingredient_id:'x',supplier:'統一食品',created_at:'2026-01-01'},
+  {location_id:'a',ingredient_id:'y',supplier:'統一經銷',created_at:'2026-12-01'},
+  {location_id:'a',ingredient_id:'x',supplier:'統一食品',created_at:'2026-06-01'},
+  {location_id:'a',ingredient_id:'x',supplier:'ABC 商行',created_at:'2026-07-01'},
+  {location_id:'b',ingredient_id:'x',supplier:'不可跨店'},
+  {location_id:'a',ingredient_id:'x',supplier:'bad\nname'}];
+ assert.deepEqual(Array.from(p.supplierChoices(rows,'a','x','統一')),['統一食品','統一經銷']);
+ assert.deepEqual(Array.from(p.supplierChoices(rows,'a','x','ａｂｃ')),['ABC 商行']);
+ assert.deepEqual(Array.from(p.supplierChoices(rows,'a','x','')),['ABC 商行','統一食品','統一經銷']);
+ assert.deepEqual(Array.from(p.supplierChoices(rows,'','x','')),[]);
+ assert.deepEqual(Array.from(p.supplierChoices(rows,'a','x','新廠商')),[]);
+ assert.equal(p.supplierChoices(Array.from({length:60},(_,i)=>({location_id:'a',ingredient_id:'x',supplier:'商家'+i})),'a','x').length,40);
+});
+test('supplier dropdown selects explicitly, permits free text and closes stale choices',()=>{
+ const ctx=vm.createContext({});vm.runInContext(read('public/order-batch-presentation.js'),ctx);
+ const p=ctx.OrderBatchPresentation;
+ function node(){return {children:[],attrs:{},handlers:{},value:'',isConnected:true,
+  append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},
+  setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},
+  addEventListener(k,f){this.handlers[k]=f},insertAdjacentElement(_,el){this.panel=el},
+  dispatchEvent(e){this.handlers[e.type]?.(e)}};}
+ const input=node(),doc={createElement:node,defaultView:{Event:class{constructor(type){this.type=type}}}};
+ input.ownerDocument=doc;let live=true,store='a';
+ const rows=[{location_id:'a',ingredient_id:'x',supplier:'統一食品'},
+  {location_id:'a',ingredient_id:'y',supplier:'統一經銷'},{location_id:'b',ingredient_id:'x',supplier:'外店'}];
+ const picker=p.attachSupplierSearch(input,()=>rows,()=>({location:store,ingredient:'x'}),()=>live);
+ const key=(key,extra={})=>{let prevented=false;input.handlers.keydown({key,preventDefault(){prevented=true},stopPropagation(){},...extra});return prevented;};
+ input.handlers.focus();assert.equal(input.panel.hidden,false);
+ assert.deepEqual(input.panel.children[0].children.map(x=>x.textContent),['統一食品','統一經銷']);
+ input.value='經銷';input.handlers.input();assert.equal(input.panel.children[0].children.length,1);
+ assert.equal(key('Enter'),false);assert.equal(input.value,'經銷');
+ assert.equal(key('ArrowDown'),true);assert.equal(key('Enter'),true);assert.equal(input.value,'統一經銷');assert.equal(input.panel.hidden,true);
+ input.value='新供應商';input.handlers.input();assert.equal(key('Enter'),false);assert.equal(input.value,'新供應商');
+ assert.equal(key('Enter',{isComposing:true}),false);
+ input.handlers.focus();input.panel.children[0].children[0].handlers.click();assert.equal(input.value,'統一食品');
+ input.handlers.focus();const stale=input.panel.children[0].children[1];live=false;stale.handlers.click();assert.equal(input.value,'統一食品');
+ picker.close();assert.equal(input.panel.hidden,true);live=true;store='b';input.handlers.focus();
+ assert.deepEqual(input.panel.children[0].children.map(x=>x.textContent),['外店']);
+ stale.handlers.click();assert.equal(input.value,'統一食品');
+ assert.equal(key('Escape'),true);assert.equal(input.panel.hidden,true);
+ input.handlers.focus();key('ArrowDown');store='a';key('Enter');assert.equal(input.value,'統一食品');assert.equal(input.panel.hidden,true);
+});

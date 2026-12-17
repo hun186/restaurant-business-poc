@@ -148,3 +148,9 @@ table{border-collapse:collapse;width:100%;min-width:590px;text-align:left}th,td{
 .native-release-shortcut:disabled{opacity:.55;cursor:not-allowed}
 .native-release-tools button{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
 .native-release-tools button:disabled{opacity:.55;cursor:not-allowed}
+
+.catalog-field-hint{display:block;min-width:0;font-size:11px;font-weight:400;line-height:1.5;color:#526a78;overflow-wrap:anywhere}
+.panel form.native-ingredient-form{align-items:flex-start}
+.panel form.native-ingredient-form label{min-width:0;flex:1 1 180px}
+.native-ingredient-form>button,.native-ingredient-form>.native-catalog-editor-actions{margin-top:25px}
+@media(max-width:760px){.panel form.native-ingredient-form label{flex-basis:100%}.native-ingredient-form>button,.native-ingredient-form>.native-catalog-editor-actions{margin-top:0}}

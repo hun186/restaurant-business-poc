@@ -148,3 +148,23 @@ test('local Owner can preserve legacy SKU in edits; changed SKU still requires v
   assert(audits.map(r=>JSON.parse(r.detail)).some(r=>r.before.sku==='舊 02'&&r.after.sku==='NEW-02'));
  }finally{db.close();}
 });
+
+test('Local and Demo ingredient forms have short labels, escaped hints and unchanged edit values',()=>{
+ const vm=require('node:vm');
+ for(const dir of ['public','vercel-demo']){
+  const source=fs.readFileSync(path.join(root,dir,'app.js'),'utf8');
+  const start=source.indexOf('function inputHtml(f)'),end=source.indexOf('\n}',start)+2;
+  assert(start>=0&&end>start);
+  const E=v=>String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const context=vm.createContext({E});vm.runInContext(source.slice(start,end),context);
+  const html=context.inputHtml({name:'sku',display:'食材代碼',type:'text',required:true,value:'舊 02',placeholder:'例如 SPRITE_01',hint:'規則 <安全>'});
+  assert.match(html,/<label>食材代碼<input /);
+  assert.match(html,/value="舊 02"/);assert.match(html,/placeholder="例如 SPRITE_01"/);
+  assert.match(html,/aria-describedby="record-hint-sku"/);
+  assert.match(html,/id="record-hint-sku">規則 &lt;安全&gt;<\/small>/);
+  assert.doesNotMatch(context.inputHtml({name:'other',display:'其他',type:'text'}),/placeholder=|aria-describedby=|catalog-field-hint/);
+  assert.match(source,/'ingredient.create':\{title:'新增食材',fields:\[field\('sku','食材代碼','text',true,\{placeholder:'例如 SPRITE_01',hint:'最多 40 字元；建議/);
+  assert.match(source,/'ingredient.update':\{title:'編輯食材',fields:\[field\('sku','食材代碼','text',true,\{placeholder:'例如 SPRITE_01',hint:'新代碼限/);
+  assert.match(fs.readFileSync(path.join(root,dir,'styles.css'),'utf8'),/\.catalog-field-hint\{/);
+ }
+});

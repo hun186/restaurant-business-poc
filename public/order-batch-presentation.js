@@ -137,11 +137,11 @@
   input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
   input.setAttribute('aria-controls',list.id);input.setAttribute('aria-expanded','false');
   input.setAttribute('autocomplete','off');input.placeholder='輸入供應商名稱或關鍵字';
-  let matches=[],cursor=-1,opened=false,generation=0;
+  let matches=[],cursor=-1,opened=false,generation=0,renderedScope=null;
   const allowed=()=>alive()&&input.isConnected&&!input.disabled;
-  const close=()=>{generation++;opened=false;matches=[];cursor=-1;panel.hidden=true;list.replaceChildren();
+  const close=()=>{generation++;opened=false;matches=[];cursor=-1;renderedScope=null;panel.hidden=true;list.replaceChildren();
    hint.textContent='';input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');};
-  const choose=i=>{if(!allowed()||!opened||!matches[i])return;
+  const choose=i=>{const now=scope();if(!allowed()||!opened||!matches[i]||!renderedScope||now.location!==renderedScope.location||now.ingredient!==renderedScope.ingredient){close();return;}
    input.value=matches[i];close();input.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));close();};
   const highlight=()=>{for(let i=0;i<list.children.length;i++){
    list.children[i].setAttribute('aria-selected',String(i===cursor));
@@ -149,11 +149,12 @@
     list.children[i].scrollIntoView?.({block:'nearest'});}
   }};
   const render=(all=false)=>{if(!allowed()){close();return;}
-   const s=scope(),ticket=++generation;matches=supplierChoices(source(),s.location,s.ingredient,all?'':input.value);
+   const s=scope(),ticket=++generation;renderedScope={location:s.location,ingredient:s.ingredient};matches=supplierChoices(source(),s.location,s.ingredient,all?'':input.value);
    list.replaceChildren();cursor=-1;input.removeAttribute('aria-activedescendant');
    matches.forEach((name,i)=>{const option=doc.createElement('div');
     option.id=list.id+'-'+i;option.className='supplier-search-option';option.textContent=name;
     option.setAttribute('role','option');option.setAttribute('aria-selected','false');
+    option.addEventListener('pointerdown',e=>e.preventDefault());
     option.addEventListener('mousedown',e=>e.preventDefault());
     option.addEventListener('click',()=>{const now=scope();if(ticket===generation&&now.location===s.location&&now.ingredient===s.ingredient)choose(i);});list.append(option);});
    hint.textContent=!s.location?'請先選擇門市':matches.length?

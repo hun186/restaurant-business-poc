@@ -93,6 +93,8 @@ test('native catalog row commands are Owner-gated and CAS-safe, without Demo wri
  assert.match(js,/role!=='owner'/);
  assert.match(js,/catalogRowValid\(entity,row\)/);
  assert.match(js,/const name=field\(isStore\?'門市名稱':'食材名稱',row\.name,isStore\?60:120\)/);
+ assert.match(js,/field\('食材代碼',row\.sku,40\)/);
+ assert.match(js,/sku:sku\.value\.trim\(\)/);
  assert.match(css,/\.native-catalog-actions/);
  assert.match(css,/\.native-catalog-editor/);
  assert.doesNotMatch(js,/mock\.js|localStorage|sessionStorage|\.innerHTML\s*=/);

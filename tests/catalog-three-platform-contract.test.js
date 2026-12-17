@@ -17,7 +17,7 @@ test('one contract defines stable, non-destructive catalog actions for all deplo
  }
  assert.throws(()=>operationFor('users','setActive'),/E_CATALOG_ACTION/);
 });
-test('shared contract validates exact keys, immutable SKU, CAS snapshot and active transition',async()=>{
+test('shared contract validates exact keys, optional SKU edit, CAS snapshot and active transition',async()=>{
  const {normalizeCatalogCommand:n}=await load;
  const ingredient={sku:' A-01 ',name:' 烏龍茶 ',unit:'包',min_stock:0};
  assert.deepEqual(n('ingredient.create',ingredient),
@@ -31,8 +31,14 @@ test('shared contract validates exact keys, immutable SKU, CAS snapshot and acti
  }),{id:'l-1',expected:{name:'A店'},changes:{name:'B店'}});
  assert.deepEqual(n('ingredient.active',{id:'i-1',expected_active:1,active:0}),
   {id:'i-1',expected_active:1,active:0});
+ assert.equal(n('ingredient.update',{
+  id:'i-1',expected:ingredient,changes:{sku:' EDIT ',name:'紅茶',unit:'包',min_stock:2}
+ }).changes.sku,'EDIT');
  assert.throws(()=>n('ingredient.update',{
-  id:'i-1',expected:ingredient,changes:{sku:'EDIT',name:'紅茶',unit:'包',min_stock:2}
+  id:'i-1',expected:ingredient,changes:{sku:'BAD!',name:'紅茶',unit:'包',min_stock:2}
+ }),/E_CATALOG_TEXT/);
+ assert.throws(()=>n('ingredient.update',{
+  id:'i-1',expected:ingredient,changes:{id:'OTHER',sku:'EDIT',name:'紅茶',unit:'包',min_stock:2}
  }),/E_CATALOG_FIELDS/);
  for(const payload of [
   {sku:'T',name:'X',unit:'kg',min_stock:-1},

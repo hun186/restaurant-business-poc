@@ -250,7 +250,7 @@ test('Native UI preserves append-only price view and independent role-specific g
  const {nativeOwnerCapability}=await import('../vercel-demo/native-owner-capability.mjs');
  assert.match(ui,/priceWriteEnabled=status\.price_write_enabled===true/);
  assert.match(ui,/api\('\/api\/price'/);
- assert.match(ui,/if\(view==='ingredient_prices'\)await priceActions\(marker\)/);
+ assert.match(ui,/if\(view==='ingredient_prices'\)await priceActions\(marker,data\.rows\)/);
  assert.match(html,/data-view="ingredient_prices"/);
  assert.equal(nativeOwnerCapability({view:'ingredient_prices',role:'owner',price:true})
    .pageWritable,true);

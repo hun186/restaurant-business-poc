@@ -15,7 +15,7 @@ test('legacy single-item form invalidates pending batch preview (real and demo)'
   const elements={
    '#modal-root':root,
    '#cancel-modal':{addEventListener(){}},
-   '#record-form':{addEventListener(){}}
+   '#record-form':{addEventListener(){},querySelector:()=>null}
   };
   const ctx=vm.createContext({
    S,window:{},document:{querySelector:()=>root,body:{classList:{contains:()=>false}}},

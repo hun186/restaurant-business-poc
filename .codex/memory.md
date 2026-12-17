@@ -1,5 +1,9 @@
 # 餐廳好管家 Project Memory
 
+> 2026-12-17｜整合 #304/#305：保留雙方候選及歷史；#304 Hosted CI 5/5，#305 原候選 1/5（兩項回歸），本整合修正後重新完整驗收，待正式獨立 Review 與發布閘門。
+
+> 2026-12-17｜食材代碼可編候選：Owner 可修改 SKU，內部 id、歷史關聯、計量單位限制、原有 Gate、權限、CAS 與原子稽核不變；三版同步，舊請求省略 SKU 相容；新增重複、非 Owner、歷史保全及稽核測試。待 npm run check、Hosted CI、正式 Code Review 及現場驗收；未合併、未部署、未寫 Production D1。
+
 > 2026-12-17｜供應商關鍵字搜尋（獨立候選）：三版共用可輸入、可篩選、可鍵盤選取的下拉元件，套用單品項、多品項、歷史進價及有供應商欄位的驗收表單；同門市、同食材優先，去重，允許手動輸入。資料限既有已授權可見歷史及原有進價推薦，不保證完整歷史（原 API 可能限制 500 筆，選單最多 40 家）；無新 API／Schema／Gate，未部署或寫正式資料。待完整 Hosted CI、正式 Review 及手機 UAT；與 #304 獨立分支，合併需重驗共用檔案。
 
 > **2026-12-06｜#294 三版叫貨 UI/UX 原始碼交付完成**：#295–#300 全部正式合併，各 exact HEAD Hosted CI 5/5、Codex Code Review Completed clean。功能候選正式 main `ebc4da7927171b9fb859a8f49ee61e2cd3835c9a`，tree `edbef3ee63bc65e08d1e625e7c754916dfe2eb8d` 同 #300 候選；合併後 Verify #47541107840 5/5，Ubuntu/Node24 1500/1500、0 fail/skip。Local/Demo 共用 escaped HTML adapter，Native DOM adapter，共用叫貨表單、明細/逐列進價、LINE 草稿與 `order-batch-shared.css`；平台原有 modal lifecycle/權限/CSRF/idempotency/receipt/transport 保留。先前隔離 Chromium component probe 18/18 PASS，非完整頁面或正式環境 UAT。停止擴增 #294 UI 重構，#294/#284 仍 OPEN 待 Active Worker 版本、備份回復、PC/mobile/角色及隔離 D1 現場驗收與獨立發布授權。使用者曾回報 capability true，但非新版本部署證據；不自行變更 Gate、部署、寫 D1、發 LINE。

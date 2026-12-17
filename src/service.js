@@ -179,6 +179,12 @@ function command(db,u,action,x={}){
   const e=cmd.expected,c=cmd.changes;
   if(t.sku!==e.sku||t.name!==e.name||t.unit!==e.unit||
       Number(t.min_stock)!==e.min_stock)bad('資料已更新，請重新整理',409);
+  const sku=c.sku??e.sku;
+  if(sku!==t.sku){
+    requiredRole(u,'owner');
+    if(db.prepare('SELECT 1 FROM ingredients WHERE sku=? AND id<>? LIMIT 1').get(sku,t.id))
+      bad('食材代碼已存在',409);
+  }
   // Ledger quantities are stored without per-movement unit; relabeling would
   // silently reinterpret historical inventory. Protect prices and recipes too.
   if(t.unit!==c.unit){
@@ -187,13 +193,13 @@ function command(db,u,action,x={}){
         bad('食材已有庫存、交易、價格或配方紀錄，不能直接修改計量單位；請建立新食材',409);
     }
   }
-  if(t.name===c.name&&t.unit===c.unit&&Number(t.min_stock)===c.min_stock)
+  if(t.sku===sku&&t.name===c.name&&t.unit===c.unit&&Number(t.min_stock)===c.min_stock)
     bad('沒有要更新的內容',409);
-  const out=db.prepare('UPDATE ingredients SET name=?,unit=?,min_stock=? '+
+  const out=db.prepare('UPDATE ingredients SET sku=?,name=?,unit=?,min_stock=? '+
     'WHERE id=? AND sku=? AND name=? AND unit=? AND min_stock=? AND active=1')
-    .run(c.name,c.unit,c.min_stock,t.id,e.sku,e.name,e.unit,e.min_stock);
+    .run(sku,c.name,c.unit,c.min_stock,t.id,e.sku,e.name,e.unit,e.min_stock);
   if(out.changes!==1)bad('資料已更新，請重新整理',409);
-  audit(db,u,action,'ingredients',t.id,null,{before:e,after:c});
+  audit(db,u,action,'ingredients',t.id,null,{before:e,after:{...c,sku}});
   return {id:t.id};
  }
  case 'ingredient.active':{

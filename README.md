@@ -1,5 +1,9 @@
 # 餐廳好管家｜餐飲營運管理 PoC v0.1
 
+> 2026-12-17｜整合 #304/#305：保留雙方候選及歷史；#304 Hosted CI 5/5，#305 原候選 1/5（兩項回歸），本整合修正後重新完整驗收，待正式獨立 Review 與發布閘門。
+
+> 2026-12-17｜食材代碼可編候選：Owner 可修改 SKU，內部 id、歷史關聯、計量單位限制、原有 Gate、權限、CAS 與原子稽核不變；三版同步，舊請求省略 SKU 相容；新增重複、非 Owner、歷史保全及稽核測試。待 npm run check、Hosted CI、正式 Code Review 及現場驗收；未合併、未部署、未寫 Production D1。
+
 > 2026-12-17｜供應商關鍵字搜尋（獨立候選）：三版共用可輸入、可篩選、可鍵盤選取的下拉元件，套用單品項、多品項、歷史進價及有供應商欄位的驗收表單；同門市、同食材優先，去重，允許手動輸入。資料限既有已授權可見歷史及原有進價推薦，不保證完整歷史（原 API 可能限制 500 筆，選單最多 40 家）；無新 API／Schema／Gate，未部署或寫正式資料。待完整 Hosted CI、正式 Review 及手機 UAT；與 #304 獨立分支，合併需重驗共用檔案。
 
 > **2026-11-02 Cloudflare Active Version 唯讀驗收準備**：Windows 公開 Worker HTTP 已由操作者實機取得 `PUBLIC_WORKER_READONLY_HTTP_PASS`，但這不包含 Active Deployment/Commit。新手動 Actions「Cloudflare G0 active Worker version attestation (manual read-only)」會在 `main`、既有受保護 `cloudflare-g0-readonly` Environment 中，僅使用 Cloudflare GET API 查目前 100% 流量版本、該版本對應的 GitHub Build 與最新 `main` SHA 是否一致，嚴禁把 GitHub CI PASS 當遠端驗證成功。需獨立的 Read Token（`Workers Scripts Read` + `Workers CI Read`），不會部署、寫 SQL 或啟用正式登入。真正 Cloudflare Access 與 Staging UAT 仍未完成。詳見 [部署驗收 Runbook](docs/Cloudflare-部署狀態與路由修正.md)。

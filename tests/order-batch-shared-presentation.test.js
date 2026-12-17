@@ -142,4 +142,5 @@ test('supplier dropdown selects explicitly, permits free text and closes stale c
  assert.deepEqual(input.panel.children[0].children.map(x=>x.textContent),['外店']);
  stale.handlers.click();assert.equal(input.value,'統一食品');
  assert.equal(key('Escape'),true);assert.equal(input.panel.hidden,true);
+ input.handlers.focus();key('ArrowDown');store='a';key('Enter');assert.equal(input.value,'統一食品');assert.equal(input.panel.hidden,true);
 });
